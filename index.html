@@ -12,6 +12,7 @@
     --gold:#B8892B; --gold-2:#E9D9A6; --cream:#F6EFDF;
     --bg:#F2F3F5; --card:#fff; --line:#E1E4E8;
     --text:#1B2433; --muted:#5F6773; --soft:#ECEEF1;
+    --quota:#DDE4EA; --carried:#9FB3C4;
     --teal:#1A6FA3; --teal-soft:#9CCDEA;
     --ok:#1A6FA3; --ok-bg:#E3F0F8;
     --watch:#B8892B; --watch-bg:#F7EED6;
@@ -131,22 +132,16 @@
   /* country view: bar chart */
   .card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
   .card-h h3{margin:0;font-size:16px}
-  .chart{overflow-x:auto;margin-top:10px;padding-bottom:6px}
-  .plot{position:relative;display:flex;gap:6px;padding:22px 4px 0 34px;min-width:max-content}
-  .gl{position:absolute;left:34px;right:0;border-top:1px dashed #d5dde3;font-size:10px;color:#94a3b8}
-  .gl span{position:absolute;left:-32px;top:-7px;width:28px;text-align:right}
-  .gl.l100{border-top:1.5px solid var(--wine)}
-  .col{width:66px;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
-  .col .pct{font-size:11.5px;font-weight:700;height:18px}
-  .col .bararea{position:relative;width:30px;height:190px;background:linear-gradient(#f7f9fa,#f7f9fa) center/1px 100% no-repeat}
-  .col .seg{position:absolute;left:0;right:0;border-radius:3px 3px 0 0}
-  .col .lab{font-size:11px;text-align:center;margin-top:6px;line-height:1.3;color:var(--text);font-weight:700}
-  .col .lab em{display:block;font-style:normal;font-weight:500;color:var(--muted);font-size:10.5px}
-  .col:hover .bararea{background:linear-gradient(#eef3f6,#eef3f6)}
-  .col.alt .lab em{color:var(--gold)}
-  .scale-note{font-size:11px;color:var(--muted);margin-top:4px}
+  .hrow{display:grid;grid-template-columns:150px minmax(0,1fr) 62px 190px;gap:14px;align-items:center;padding:7px 4px;border-top:1px solid #EEF0F3;cursor:pointer;font-size:12px;font-variant-numeric:tabular-nums}
+  .hrow:hover{background:#F7F9FA}
+  .hrow .lab{font-size:13px;font-weight:700;line-height:1.3}
+  .hrow .lab em{display:block;font-style:normal;font-weight:500;font-size:11.5px;color:var(--muted)}
+  .hrow .bar{position:relative;height:22px}
+  .hrow .bar i{position:absolute;top:0;bottom:0}
+  .hrow .bar i.use{top:6px;bottom:6px}
+  .hrow .pct{font-size:13px;font-weight:700;text-align:right}
+  .hrow .vol{color:var(--muted)}
 
-  /* country view: order cards */
   .grid-h{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
   .grid-h h3{margin:0;font-size:16px}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
@@ -177,6 +172,9 @@
 
   @media (max-width:760px){
     .help{grid-template-columns:1fr}
+    .hrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}
+    .hrow .bar{grid-column:1/-1;grid-row:2}
+    .hrow .vol{grid-column:1/-1}
     .wrap{padding:0 16px}
     h2{font-size:21px}
   }
@@ -266,12 +264,16 @@
         <span class="fine" id="utilNote"></span>
       </div>
       <div class="legend">
-        <span><i style="background:var(--teal)"></i>Used</span>
-        <span class="nowonly"><i style="background:var(--teal);opacity:.4"></i>Awaiting allocation</span>
-        <span><i style="background:var(--wine)"></i>100% line</span>
-        <span>Scroll sideways to compare · click a bar to jump to its card</span>
+        <span><i style="background:var(--ok)"></i>Below 80%</span>
+        <span><i style="background:var(--watch)"></i>80–90%</span>
+        <span><i style="background:var(--crit)"></i>90–100%</span>
+        <span><i style="background:var(--exh)"></i>Exhausted</span>
+        <span class="nowonly"><i style="background:color-mix(in srgb, var(--ok) 45%, #fff)"></i>Lighter part: awaiting allocation</span>
+        <span><i style="background:var(--quota)"></i>Original quota</span>
+        <span><i style="background:var(--carried)"></i>Carried over</span>
+        <span>Click a row to jump to its card</span>
       </div>
-      <div class="chart"><div class="plot" id="ctryChart"></div></div>
+      <div id="ctryChart" style="margin-top:12px"></div>
       <div class="scale-note">Vertical axis 0–125% · bars above 125% are cut off · <span style="color:var(--gold);font-weight:700">gold label</span> = no own quota, residual quota shown instead</div>
     </div>
 
@@ -1047,24 +1049,23 @@ window.QUOTA_CATALOG = {
     if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = metaLine(picks.map((p) => p.o));
     $("ctryFacts").innerHTML = statusFacts(picks.map((p) => p.o));
 
-    const H = 190, MAX = 125;
-    const lines = [0, 50, 80, 90, 100, 125].map((v) =>
-      `<div class="gl ${v === 100 ? "l100" : ""}" style="top:${22 + 18 + H - v / MAX * H}px"><span>${v}%</span></div>`).join("");
-    const cols = picks.map(({ o, alt }) => {
+    const W = 100 / 110;      // the quota takes 100/110 of the width, so use above 100% stays visible
+    $("ctryChart").innerHTML = picks.map(({ o, alt }) => {
       const k = calc(o);
-      const usedP = Math.min(k.used / o.quota * 100 || 0, MAX);
-      const awP = Math.min(o.awaiting / o.quota * 100 || 0, MAX - usedP);
+      const usedP = Math.min(k.used / o.quota * 100 || 0, 110) * W;
+      const awP = Math.min(o.awaiting / o.quota * 100 || 0, 110 - usedP / W) * W;
+      const ownP = (o.quota > 0 ? 100 - (o.carriedIn || 0) / o.quota * 100 : 100) * W;
       const col = `var(--${statusVar[k.status]})`;
-      return `<div class="col ${alt ? "alt" : ""}" data-order="${o.orderNo}" title="${esc(originName(o.origin))} ${o.orderNo}&#10;Used ${nf(k.used)} t · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`} t&#10;Quota ${nf(o.quota)} t">
-        <div class="pct c-${k.status}">${k.util.toFixed(1)}%</div>
-        <div class="bararea">
-          <div class="seg" style="bottom:0;height:${usedP / MAX * H}px;background:${col}"></div>
-          <div class="seg" style="bottom:${usedP / MAX * H}px;height:${awP / MAX * H}px;background:${col};opacity:.4"></div>
+      return `<div class="hrow" data-order="${o.orderNo}" title="${esc(originName(o.origin))} ${o.orderNo}&#10;Used ${nf(k.used)} t · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`} t&#10;Quota ${nf(o.quota)} t${quotaParts(o) ? ` (${quotaParts(o)})` : ""}">
+        <div class="lab">Cat. ${o.cat}<em>${esc(alt ? shortOrigin(o.origin).replace("FTA – Other countries", "FTA-Other") : originName(o.origin))} · ${o.orderNo}</em></div>
+        <div class="bar">
+          <i style="left:0;width:${ownP}%;background:var(--quota)"></i><i style="left:${ownP}%;width:${100 * W - ownP}%;background:var(--carried)"></i>
+          <i class="use" style="left:0;width:${usedP}%;background:${col}"></i><i class="use" style="left:${usedP}%;width:${awP}%;background:color-mix(in srgb, ${col} 45%, #fff)"></i>
         </div>
-        <div class="lab">Cat. ${o.cat}<em>${esc(alt ? shortOrigin(o.origin).replace("FTA – Other countries", "FTA-Other") : originName(o.origin))}</em><em style="color:#94a3b8">${o.orderNo}</em></div>
+        <div class="pct c-${k.status}">${k.util.toFixed(1)}%</div>
+        <div class="vol">${o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} t + ${nf(o.carriedIn)} t carried over` : nf(o.quota) + " t"}</div>
       </div>`;
     }).join("");
-    $("ctryChart").innerHTML = lines + cols;
     $("ctryCards").innerHTML = picks.map(({ o, alt }) => orderCard(o, alt)).join("");
   }
 
@@ -1326,7 +1327,7 @@ window.QUOTA_CATALOG = {
   $("ctryRefresh").addEventListener("click", () =>
     refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${originName(state.country)}`));
   $("ctryChart").addEventListener("click", (e) => {
-    const col = e.target.closest(".col"); if (!col) return;
+    const col = e.target.closest(".hrow"); if (!col) return;
     const card = $("card-" + col.dataset.order.replace(".", ""));
     if (!card) return;
     card.scrollIntoView({ behavior: "smooth", block: "center" });
