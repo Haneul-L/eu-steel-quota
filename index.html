@@ -382,7 +382,7 @@
         <h4>Data source &amp; freshness</h4>
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
-          <li>The header shows when the data was last updated. The website updates itself about every 2 hours (06–18 Istanbul time, Mon–Fri). A downloaded file is a snapshot and does not update by itself.</li>
+          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website refreshes itself several times a day, Mon–Fri; the exact times vary. A downloaded file is a snapshot and does not update by itself.</li>
           <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). From 2027 the regime changes and this list must be updated.</li>
         </ul>
       </div>
@@ -825,7 +825,8 @@ window.QUOTA_CATALOG = {
   const taricUrl = (no) => `https://ec.europa.eu/taxation_customs/dds2/taric/quota_tariff_details.jsp?Code=${no.replace(".", "")}&Lang=en&StartDate=${isPast() ? past.start : state.start}`;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmtDate = (iso) => { if (!iso) return "–"; const [y, m, d] = iso.slice(0, 10).split("-"); return `${+d} ${MON[+m - 1]} ${y}`; };
-  const fmtTime = (iso) => { if (!iso) return "–"; const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const fmtTime = (iso) => { if (!iso) return "–"; const d = new Date(new Date(iso).getTime() + 3 * 36e5); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };   // always Istanbul time (UTC+3)
+  const agoText = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.floor(m / 60)} h ${m % 60} min ago` : `${Math.floor(m / 1440)} days ago`; };
   const quarterLabel = (iso) => { const [y, m] = iso.split("-").map(Number); return `Q${Math.floor((m - 1) / 3) + 1} ${y}`; };
   const shortOrigin = (s) => s === FTA_OTHER ? "FTA – Other countries" : s === CSQ ? "FTA – CSQ" : s;
 
@@ -886,6 +887,7 @@ window.QUOTA_CATALOG = {
       const j = await r.json();
       if (j.start !== state.start) return null;
       Object.values(j.items || {}).forEach((it) => merge(it, "snapshot"));
+      state.partial = j.failed ? `${j.success} of ${j.success + j.failed} orders refreshed` : "";
       return j.updatedAt || null;
     } catch { return null; }
   }
@@ -1262,7 +1264,7 @@ window.QUOTA_CATALOG = {
     $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
-      : state.published ? `<b>Updated ${fmtTime(state.published)}</b> · auto-updates about every 2 h (06–18 Istanbul, Mon–Fri)`
+      : state.published ? `<b>Last refreshed ${fmtTime(state.published)}</b> (Istanbul time) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
       : `<b>Data as of ${asOf}</b> · snapshot file`;
     showGlobalWarnings();
     if (!state.live) return;
