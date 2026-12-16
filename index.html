@@ -56,7 +56,7 @@
   .kicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--wine)}
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
   .sub{color:var(--muted);font-size:13px}
-  .meta{color:var(--muted);font-size:12px;margin-top:8px}
+  .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   select,input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
   .btn{border:0;background:var(--teal);color:#fff;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
@@ -66,12 +66,9 @@
   .notice.warn{background:var(--cream);color:#7a5a12;border-left:4px solid var(--gold)}
   .notice.err{background:var(--wine-soft);color:var(--wine);border-left:4px solid var(--wine)}
 
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
-  .kpi{background:var(--cream);border-color:#EADFC4;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-  .kpi b{display:block;font-size:26px;letter-spacing:-.5px}
-  .kpi b:not([class]){color:var(--wine)}
-  .kpi span{color:var(--muted);font-size:12.5px}
-  .kpi b small{font-size:13px;color:var(--muted);font-weight:500}
+  .facts{margin-top:8px;color:var(--text);font-size:14px;line-height:1.7}
+  .facts span{white-space:nowrap}
+  .facts b{font-size:15px}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .fine{font-size:11.5px;color:var(--muted)}
@@ -179,7 +176,6 @@
   .hidden{display:none!important}
 
   @media (max-width:760px){
-    .kpis{grid-template-columns:repeat(2,1fr)}
     .help{grid-template-columns:1fr}
     .wrap{padding:0 16px}
     h2{font-size:21px}
@@ -224,6 +220,7 @@
         <div class="kicker">TÜRKİYE</div>
         <h2>Quotas for Turkish-origin steel</h2>
         <div class="sub">Per category: the Türkiye-specific quota and the backup quota Türkiye can use. Click a row to see all countries in that category.</div>
+        <div class="facts" id="trFacts"></div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="trRefresh">↻ Refresh</button>
@@ -231,7 +228,6 @@
       </div>
     </div>
     <div class="meta" id="trMeta"></div>
-    <div class="kpis" id="trKpis"></div>
     <div class="chips" id="trChips">
       <button class="chip on" data-f="all">All categories</button>
       <button class="chip" data-f="own">With Türkiye quota</button>
@@ -255,6 +251,7 @@
         <div class="kicker" id="ctryKicker">COUNTRY</div>
         <h2 id="ctryTitle"></h2>
         <div class="sub" id="ctrySub"></div>
+        <div class="facts" id="ctryFacts"></div>
       </div>
       <div class="controls">
         <select id="countrySel" aria-label="Select country"></select>
@@ -262,7 +259,6 @@
       </div>
     </div>
     <div class="meta" id="ctryMeta"></div>
-    <div class="kpis" id="ctryKpis"></div>
 
     <div class="card">
       <div class="card-h">
@@ -293,6 +289,7 @@
         <div class="kicker" id="catKicker">CATEGORY</div>
         <h2 id="catTitle"></h2>
         <div class="sub" id="catSub"></div>
+        <div class="facts" id="catFacts"></div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="catRefresh">↻ Refresh</button>
@@ -306,7 +303,6 @@
       <span><i style="background:var(--tr)"></i>Türkiye quota · other quota usable by Türkiye</span>
     </div>
     <div class="meta" id="catMeta"></div>
-    <div class="kpis" id="catKpis"></div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
 
@@ -335,7 +331,7 @@
         <option value="Exhausted">Exhausted</option>
       </select>
     </div>
-    <div class="kpis" id="allKpis"></div>
+    <div class="facts" id="allFacts" style="margin:12px 0"></div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
@@ -977,24 +973,23 @@ window.QUOTA_CATALOG = {
     const err = o.error ? ` <span class="badge s-Error" title="${esc(o.error)}">Update failed</span>` : "";
     return `<span class="badge s-${c.status}">${isPast() ? PAST_LABEL[c.status] : c.status}</span>${err}`;
   }
-  function kpiHtml(list) {
-    const cs = list.map(calc);
-    const ok = cs.filter((c) => c.status === "OK").length;
-    const alert = cs.filter((c) => c.status === "Watch" || c.status === "Critical").length;
-    const exh = cs.filter((c) => c.status === "Exhausted").length;
-    return `
-      <div class="kpi"><b>${list.length}</b><span>Orders shown</span></div>
-      <div class="kpi"><b class="c-OK">${ok}</b><span>${isPast() ? "Used below 80%" : "OK (below 80%)"}</span></div>
-      <div class="kpi"><b class="c-Critical">${alert}</b><span>${isPast() ? "Used 80–100%" : "Watch / Critical (80–100%)"}</span></div>
-      <div class="kpi"><b class="c-Exhausted">${exh}</b><span>Exhausted</span></div>`;
+  // key numbers as one line of text: [label, number] pairs
+  const facts = (pairs) => pairs.map(([label, n]) => `<span>${label} <b>${n}</b></span>`).join(" · ");
+  function statusFacts(list) {
+    const cs = list.map(calc), count = (...st) => cs.filter((c) => st.includes(c.status)).length;
+    return facts([
+      [isPast() ? "Used below 80%" : "OK (below 80%)", count("OK")],
+      [isPast() ? "Used 80–100%" : "Watch / Critical (80–100%)", count("Watch", "Critical")],
+      ["Exhausted", count("Exhausted")],
+    ]);
   }
   function metaLine(list) {
     if (isPast()) return `Final result ${quarterLabel(past.start)} · checked on TARIC ${fmtTime(past.updatedAt)}`;
-    const src = list.some((o) => o.source === "live") ? "Live TARIC" : "Snapshot";
+    const src = list[state.web ? "every" : "some"]((o) => o.source === "live") ? "Live TARIC" : "Snapshot";
     const upd = list.map((o) => o.taricUpdated).filter(Boolean).sort().pop();
     const ck = state.check;
     const chk = ck && src !== "Live TARIC" ? ` · second reading ${ck.matched} of ${ck.checked} matched${ck.corrected.length ? `, ${ck.corrected.length} corrected` : ""}` : "";
-    return `${src} · data as of ${fmtTime(dataAsOf(list))} · last TARIC update ${fmtDate(upd)}${chk}`;
+    return `${src} · data as of ${fmtTime(state.web ? viewTime() : dataAsOf(list))} · last TARIC update ${fmtDate(upd)}${chk}`;
   }
 
   // ---------- Türkiye overview ----------
@@ -1011,11 +1006,13 @@ window.QUOTA_CATALOG = {
     const owns = rows.map((r) => r.own).filter(Boolean);
     const cs = owns.map(calc);
     const left = owns.reduce((s, o) => s + Math.max(o.balance - o.awaiting, 0), 0);
-    $("trKpis").innerHTML = `
-      <div class="kpi"><b>${owns.length}<small> / ${rows.length}</small></b><span>Categories with a Türkiye quota</span></div>
-      <div class="kpi"><b class="c-Exhausted">${cs.filter((c) => c.status === "Exhausted").length}</b><span>Türkiye quotas exhausted</span></div>
-      <div class="kpi"><b class="c-Critical">${cs.filter((c) => c.status === "Watch" || c.status === "Critical").length}</b><span>Türkiye quotas at 80–100%</span></div>
-      <div class="kpi"><b>${nf(left)}<small> t</small></b><span>${isPast() ? "Türkiye volume left unused" : "Türkiye balance left (minus awaiting)"}</span></div>`;
+    const count = (...st) => cs.filter((c) => st.includes(c.status)).length;
+    $("trFacts").innerHTML = facts([
+      ["Categories with a Türkiye quota", `${owns.length} / ${rows.length}`],
+      ["Exhausted", count("Exhausted")],
+      ["Used 80–100%", count("Watch", "Critical")],
+      [isPast() ? "Türkiye volume left unused" : "Türkiye balance left (minus awaiting)", nf(left) + " t"],
+    ]);
     if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = metaLine(rows.flatMap((r) => [r.own, r.bk]).filter(Boolean));
 
     const f = state.trFilter;
@@ -1048,7 +1045,7 @@ window.QUOTA_CATALOG = {
     $("ctryTitle").textContent = `Quotas for ${originName(c)}`;
     $("ctrySub").textContent = `${own} own quotas · ${picks.length - own} categories without own quota show ${fbName}`;
     if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = metaLine(picks.map((p) => p.o));
-    $("ctryKpis").innerHTML = kpiHtml(picks.map((p) => p.o));
+    $("ctryFacts").innerHTML = statusFacts(picks.map((p) => p.o));
 
     const H = 190, MAX = 125;
     const lines = [0, 50, 80, 90, 100, 125].map((v) =>
@@ -1158,7 +1155,7 @@ window.QUOTA_CATALOG = {
     }).join("");
     $("catSel").value = c;
     if (!state.loading && !$("catMeta").querySelector(".notice")) $("catMeta").textContent = metaLine(list);
-    $("catKpis").innerHTML = kpiHtml(list);
+    $("catFacts").innerHTML = statusFacts(list);
     $("catTable").innerHTML = tableHtml(list, state.sort, false);
   }
 
@@ -1177,7 +1174,7 @@ window.QUOTA_CATALOG = {
       return true;
     });
     if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = metaLine(Object.values(data)) + ` · showing ${list.length} of ${Object.keys(data).length}`;
-    $("allKpis").innerHTML = kpiHtml(list);
+    $("allFacts").innerHTML = statusFacts(list);
     $("allTable").innerHTML = tableHtml(list, state.allSort, true);
   }
 
