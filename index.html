@@ -339,7 +339,7 @@
       <div class="card">
         <h4>Key figures</h4>
         <ul>
-          <li><b>Quota</b>: the order's volume for this quarter (TARIC "Amount", incl. carry-overs), in tonnes.</li>
+          <li><b>Quota</b>: the order's volume for this quarter (TARIC "Amount"), in tonnes. Where volume was carried over from the previous quarter, the original quota and the carried-over volume are shown separately: <b>60,153 + 2,025 carried over</b>.</li>
           <li><b>Balance</b>: what is left. <b>Used</b> = Quota − Balance.</li>
           <li><b>Awaiting</b>: requests waiting for allocation (TARIC "indicative" figure, not final).</li>
           <li><b>Utilisation</b> = (Used + Awaiting) ÷ Quota. It assumes all pending requests are granted, so it is a cautious figure.</li>
@@ -800,7 +800,7 @@ window.QUOTA_CATALOG = {
     Object.values(j.items || {}).forEach((it) => {
       if (!known.has(it.cat)) return;
       const moved = it.transferredOut || 0;
-      d[it.orderNo] = { ...it, moved, closingBalance: it.balance, balance: it.balance + moved,
+      d[it.orderNo] = { ...it, moved, carriedIn: it.transferredIn || 0, closingBalance: it.balance, balance: it.balance + moved,
         exhaustedOn: moved ? null : it.exhaustionDate, source: "final", error: null };
     });
     return (loaded[j.start] = { start: j.start, end: j.end, updatedAt: j.updatedAt, carry: j.carry, cats: j.categories || CAT.categories, data: d });
@@ -952,6 +952,8 @@ window.QUOTA_CATALOG = {
   // ---------- shared pieces ----------
   const PAST_LABEL = { OK: "Below 80%", Watch: "80–90%", Critical: "90–100%", Exhausted: "Exhausted" };
   const nextQ = () => quarterLabel(new Date(Date.parse(past.end) + 864e5).toISOString());
+  // the quota of a quarter = its own volume + what was carried over from the quarter before
+  const quotaParts = (o) => o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} + ${nf(o.carriedIn)} carried over` : "";
   const statusVar = { OK: "ok", Watch: "watch", Critical: "crit", Exhausted: "exh" };
   function pbar(o, c) {
     const usedP = Math.min(c.used / o.quota * 100 || 0, 100);
@@ -989,7 +991,7 @@ window.QUOTA_CATALOG = {
     if (!o) return `<td class="${s}" colspan="3"><span class="badge s-None">No quota</span></td>`;
     const k = calc(o);
     return `<td class="util${s}">${pbar(o, k)}<b class="c-${k.status}">${pf(k.util)}</b></td>
-      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">of ${nf(o.quota)} t</div>${isPast() && o.moved >= 0.5 ? `<div class="ln">${nf(o.moved)} moved to ${nextQ()}</div>` : ""}</td>
+      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">of ${nf(o.quota)} t</div>${quotaParts(o) ? `<div class="ln">(${quotaParts(o)})</div>` : ""}${isPast() && o.moved >= 0.5 ? `<div class="ln">${nf(o.moved)} moved to ${nextQ()}</div>` : ""}</td>
       <td class="cell">${badge(o, k)}<div class="ln"><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${o.orderNo} ↗</a></div>${isPast() && o.exhaustedOn ? `<div class="ln">Exhausted on ${fmtDate(o.exhaustedOn)}</div>` : ""}</td>`;
   }
   function renderTurkiye() {
@@ -1072,8 +1074,8 @@ window.QUOTA_CATALOG = {
         <div><span>${isPast() ? "Unused" : "Balance"}</span><b>${nf(o.balance)}</b></div>
         ${isPast() ? `<div><span>Exhausted on</span><b>${fmtDate(o.exhaustedOn)}</b></div>` : `<div><span>Awaiting</span><b>${nf(o.awaiting)}</b></div>`}
       </div>
-      <div class="fine">Quota ${nf(o.quota)} t · ${fmtDate(isPast() ? past.start : state.start)} – ${fmtDate(isPast() ? past.end : quarterEnd(state.start))}${
-        isPast() ? (o.moved >= 0.5 ? ` · ${nf(o.moved)} t moved to ${nextQ()}` : "") : (o.carriedIn >= 0.5 ? ` · incl. ${nf(o.carriedIn)} t carried over` : "")}</div>
+      <div class="fine">Quota ${nf(o.quota)} t${quotaParts(o) ? ` (${quotaParts(o)})` : ""} · ${fmtDate(isPast() ? past.start : state.start)} – ${fmtDate(isPast() ? past.end : quarterEnd(state.start))}${
+        isPast() ? (o.moved >= 0.5 ? ` · ${nf(o.moved)} t moved to ${nextQ()}` : "") : ""}</div>
       <div class="fine">Last allocation ${fmtDate(o.allocationDate)} · TARIC update ${fmtDate(o.taricUpdated)}${o.fetchedAt ? " · fetched " + fmtTime(o.fetchedAt) : ""}${flags ? " · <b>" + flags + "</b>" : ""}</div>
       <div class="oc-f"><span class="fine">Official EU TARIC page</span><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo} ↗</a></div>
     </article>`;
@@ -1118,7 +1120,7 @@ window.QUOTA_CATALOG = {
         cat: `<td>${o.cat}</td>`,
         origin: `<td class="org">${esc(o.origin)}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
-        quota: `<td class="num">${nf(o.quota)}</td>`,
+        quota: `<td class="num cell">${nf(o.quota)}${quotaParts(o) ? `<div class="ln">${quotaParts(o)}</div>` : ""}</td>`,
         used: `<td class="num">${nf(k.used)}</td>`,
         awaiting: `<td class="num">${nf(o.awaiting)}</td>`,
         balance: `<td class="num">${nf(o.balance)}</td>`,
