@@ -62,6 +62,7 @@ def parse_taric(page: str) -> dict:
         "awaiting": awaiting / 1000,
         # unused volume moved to the next quarter after closing (TARIC then shows Balance 0)
         "transferredOut": (num(find(r"Transferred Amount ([\d.,]+) ?Kilogram To ON")) or 0.0) / 1000,
+        "transferredIn": (num(find(r"Transferred Amount ([\d.,]+) ?Kilogram From ON")) or 0.0) / 1000,
         "initialQuota": (num(find(r"Initial amount ([\d.,]+) ?Kilogram")) or amount) / 1000,
         "originLive": find(r"Origin (.+?) Initial amount"),
         "taricUpdated": dmy_to_iso(find(r"Last TARIC update: ?(\d{2}-\d{2}-\d{4})")),
