@@ -29,6 +29,11 @@
 
   header{background:var(--navy);color:#fff;padding:22px 0 16px}
   .lang{margin-left:auto;align-self:flex-start;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .run:hover{background:rgba(255,255,255,.28)}
+  .run:disabled{background:transparent;cursor:progress}
+  .keybox input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;width:min(420px,100%);margin:8px 6px 0 0}
+  .keybox .btn{padding:8px 16px;margin-top:8px}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
@@ -194,7 +199,7 @@
       <a class="lang hidden" id="langBtn" href="ko/" lang="ko" hreflang="ko">한국어</a>
     </div>
     <div class="hdr-meta">
-      <span><span id="modeDot" class="dot"></span><span id="modeText">Checking connection…</span></span>
+      <span><span id="modeDot" class="dot"></span><span id="modeText">Checking connection…</span><button class="run hidden" id="runBtn">Refresh now</button></span>
       <span class="qsw" id="quarterSw" role="group" aria-label="Quota quarter"></span>
     </div>
   </div>
@@ -203,6 +208,12 @@
 <main class="wrap">
   <div class="notice warn hidden" id="globalNotice"></div>
 
+  <div class="notice warn hidden" id="runNotice" role="status"></div>
+  <form class="notice keybox hidden" id="keyBox" autocomplete="off">
+    <b>Key for the "Refresh now" button</b><br>
+    Paste the GitHub key. It is saved only in this browser and sent only to GitHub. Do not do this on a shared computer.<br>
+    <input type="password" id="keyInput" aria-label="GitHub key" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Save</button> <button class="btn ghost" type="button" id="keyDel">Delete saved key</button>
+  </form>
   <div class="notice hidden" id="pastNotice"></div>
 
   <nav class="tabs" id="tabs">
@@ -390,7 +401,7 @@
         <h4>Data source &amp; freshness</h4>
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
-          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website refreshes itself several times a day, Mon–Fri; the exact times vary. A downloaded file is a snapshot and does not update by itself.</li>
+          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website refreshes itself several times a day, Mon–Fri; the exact times vary. The office can also start a refresh with the "Refresh now" button. A downloaded file is a snapshot and does not update by itself.</li>
           <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). New allocations are due from January 2027, and this list must then be updated.</li>
         </ul>
       </div>
@@ -913,7 +924,10 @@ window.QUOTA_CATALOG = {
     try {
       const r = await fetch("data/latest.json", { cache: "no-store" });
       if (!r.ok) return null;
-      const j = await r.json();
+      return applyPublished(await r.json());
+    } catch { return null; }
+  }
+  function applyPublished(j) {
       if (j.start < state.start) return null;
       if (j.start > state.start) {      // a new quarter has begun: start from empty, not from last quarter's figures
         state.start = j.start;
@@ -923,7 +937,6 @@ window.QUOTA_CATALOG = {
       state.check = j.check || null;
       state.partial = j.failed ? `${j.success} of ${j.success + j.failed} orders refreshed` : "";
       return j.updatedAt || null;
-    } catch { return null; }
   }
   function metaEl() { return $({ turkiye: "trMeta", country: "ctryMeta", category: "catMeta", all: "allMeta" }[state.tab] || "trMeta"); }
   function setNotice(kind, html) { metaEl().innerHTML = `<div class="notice ${kind}">${html}</div>`; }
@@ -1229,6 +1242,53 @@ window.QUOTA_CATALOG = {
   }
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
+  // ---------- "Refresh now": starts the GitHub Action with the key saved in this browser only ----------
+  const GH = "https://api.github.com/repos/Haneul-L/eu-steel-quota";
+  const ghKey = { get() { try { return localStorage.getItem("euq-key") || ""; } catch { return ""; } },
+    set(v) { try { v ? localStorage.setItem("euq-key", v) : localStorage.removeItem("euq-key"); } catch {} } };
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  async function gh(path, options = {}, accept = "application/vnd.github+json") {
+    const r = await fetch(GH + path, { ...options, cache: "no-store", headers: { Authorization: "Bearer " + ghKey.get(), Accept: accept } });
+    if (r.status === 401) throw new Error("The key is wrong or has expired. Register a new one.");
+    if (r.status === 403 || r.status === 404) throw new Error("This key is not allowed to start the refresh (Actions: Read and write is needed).");
+    if (!r.ok) throw new Error("GitHub answered " + r.status);
+    return r;
+  }
+  const runSay = (text) => { $("runNotice").textContent = text; $("runNotice").classList.toggle("hidden", !text); };
+  const newestRun = async () => (await (await gh("/actions/workflows/update-data.yml/runs?event=workflow_dispatch&per_page=1")).json()).workflow_runs[0] || null;
+  async function refreshNow() {
+    const btn = $("runBtn"), before = state.published;
+    btn.disabled = true; runSay("");
+    try {
+      btn.textContent = "Starting…";
+      const last = await newestRun();
+      await gh("/actions/workflows/update-data.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
+      const t0 = Date.now();
+      let run = null;
+      while (!(run && run.status === "completed")) {
+        if (Date.now() - t0 > 15 * 60e3) throw new Error("It is taking longer than 15 minutes. Open the page again later.");
+        await wait(4000);
+        const n = await newestRun();
+        if (n && (!last || n.id !== last.id)) run = n;
+        btn.textContent = `Reading TARIC… ${Math.round((Date.now() - t0) / 1000)} s`;
+      }
+      if (run.conclusion !== "success") throw new Error("The refresh did not finish. Try again in a few minutes.");
+      const j = await (await gh("/contents/data/latest.json?ref=main", {}, "application/vnd.github.raw+json")).json();
+      if (j.updatedAt === before) throw new Error("TARIC did not answer, so the previous figures are kept. Try again later.");
+      state.published = applyPublished(j);
+      showMode(); showGlobalWarnings(); render();
+    } catch (e) { runSay(e.message); }
+    btn.disabled = false; btn.textContent = "Refresh now";
+  }
+  function showKeyBox() { $("keyBox").classList.toggle("hidden", location.hash !== "#key"); }
+  const showRunBtn = () => $("runBtn").classList.toggle("hidden", !(state.published && ghKey.get()));
+  window.addEventListener("hashchange", showKeyBox);
+  showKeyBox();
+  const leaveKeyBox = () => { $("keyInput").value = ""; history.replaceState(null, "", location.pathname); showKeyBox(); showRunBtn(); };
+  $("keyBox").addEventListener("submit", (e) => { e.preventDefault(); const v = $("keyInput").value.trim(); if (v) { ghKey.set(v); leaveKeyBox(); } });
+  $("keyDel").addEventListener("click", () => { ghKey.set(""); leaveKeyBox(); });
+  $("runBtn").addEventListener("click", refreshNow);
+
   // the other language opens on the same tab (shared storage) and the same quarter (#q=)
   $("langBtn").addEventListener("click", (e) => { e.currentTarget.hash = isPast() ? "q=" + past.start : ""; });
   $("quarterSw").addEventListener("click", (e) => {
@@ -1314,6 +1374,14 @@ window.QUOTA_CATALOG = {
     $("globalNotice").classList.toggle("hidden", !msgs.length);
   }
 
+  function showMode() {
+    $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
+    const asOf = fmtTime(dataAsOf(Object.values(current)));
+    $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
+      : state.published ? `<b>Last refreshed ${fmtTime(state.published)}</b> (Istanbul time) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
+      : `<b>Data as of ${asOf}</b> · snapshot file`;
+  }
+
   // ---------- start ----------
   (async () => {
     render();
@@ -1324,11 +1392,8 @@ window.QUOTA_CATALOG = {
     await loadQuarterList();
     fillLists();
     render();
-    $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
-    const asOf = fmtTime(dataAsOf(Object.values(current)));
-    $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
-      : state.published ? `<b>Last refreshed ${fmtTime(state.published)}</b> (Istanbul time) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
-      : `<b>Data as of ${asOf}</b> · snapshot file`;
+    showMode();
+    showRunBtn();
     showGlobalWarnings();
     $("langBtn").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
