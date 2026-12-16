@@ -22,6 +22,7 @@ RETRIES = 3                  # attempts when every request fails
 RETRY_WAIT = 180             # seconds between attempts
 HISTORY_DIR = os.path.join(ROOT, "data", "history")
 HISTORY_DAYS = 7             # re-check the previous quarter once a week (late allocations still change it)
+FRESH_MINUTES = 100          # scheduled runs do nothing while complete data is younger than this
 STALE_HOURS = 30             # only fail the run (GitHub e-mails the owner) when data is older than this
 
 
@@ -66,9 +67,23 @@ def update_previous_quarter(catalog, start):
     print(f"Previous quarter {prev}: {len(items)} saved, {len(set(catalog) - set(items))} missing, {result['seconds']} s")
 
 
+def is_fresh(start):
+    if not os.path.exists(OUT_FILE):
+        return False
+    with open(OUT_FILE, encoding="utf-8") as f:
+        old = json.load(f)
+    if old.get("start") != start or old.get("failed"):
+        return False
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(old["updatedAt"])
+    return age.total_seconds() < FRESH_MINUTES * 60
+
+
 def main():
     catalog = read_catalog()
     start = taric.quarter_start(date.today())
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and is_fresh(start):
+        print("Data is still fresh - nothing to do")
+        return
     try:
         update_current(list(catalog), start)
     finally:

@@ -382,7 +382,7 @@
         <h4>Data source &amp; freshness</h4>
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
-          <li>The header shows when the data was last updated. The website updates itself every 2 hours (06–18 Istanbul time, Mon–Fri). A downloaded file is a snapshot and does not update by itself.</li>
+          <li>The header shows when the data was last updated. The website updates itself about every 2 hours (06–18 Istanbul time, Mon–Fri). A downloaded file is a snapshot and does not update by itself.</li>
           <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). From 2027 the regime changes and this list must be updated.</li>
         </ul>
       </div>
@@ -1262,7 +1262,7 @@ window.QUOTA_CATALOG = {
     $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
-      : state.published ? `<b>Updated ${fmtTime(state.published)}</b> · auto-updates every 2 h (06–18 Istanbul, Mon–Fri)`
+      : state.published ? `<b>Updated ${fmtTime(state.published)}</b> · auto-updates about every 2 h (06–18 Istanbul, Mon–Fri)`
       : `<b>Data as of ${asOf}</b> · snapshot file`;
     showGlobalWarnings();
     if (!state.live) return;

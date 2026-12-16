@@ -2,8 +2,9 @@ name: Update TARIC data
 
 on:
   schedule:
-    # every 2 hours, 06:00–18:00 Istanbul (UTC+3), Monday–Friday
-    - cron: "0 3-15/2 * * 1-5"
+    # GitHub drops most scheduled runs, so ask every 20 minutes (06–18 Istanbul, Monday–Friday);
+    # fetch_taric.py skips the run while the data is still fresh, so TARIC is read about every 2 hours
+    - cron: "7,27,47 3-15 * * 1-5"
   workflow_dispatch: {}      # "Run workflow" button for a manual update
 
 permissions:
