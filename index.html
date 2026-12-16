@@ -1239,7 +1239,7 @@ window.QUOTA_CATALOG = {
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
   // ---------- website: reads TARIC live through a small server (live_server/worker.js), when opened and on "Refresh now" ----------
-  const LIVE_URL = "https://eu-steel-quota.haneul-jin-lee.workers.dev/api/live";
+  const LIVE_URL = "https://eu-steel-quota.ist-sky.workers.dev/api/live";
   // only the orders of the open tab are read (TARIC refuses too many requests); all orders only on a click in "All Orders"
   const viewOrders = () => [...new Set(state.tab === "country" ? pickOrders(state.country).map((p) => p.o.orderNo)
     : state.tab === "category" ? Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo)
