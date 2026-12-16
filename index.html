@@ -187,7 +187,7 @@
     <div class="brand">
       <div>
         <div class="eyebrow">EU TRQ MONITORING · POSCO INTERNATIONAL ISTANBUL</div>
-        <h1>EU Steel Quota <small>Safeguard · TARIC</small></h1>
+        <h1>EU Steel Quota <small>Tariff rate quota · TARIC</small></h1>
       </div>
     </div>
     <div class="hdr-meta">
@@ -352,7 +352,7 @@
           <li><b class="c-OK">OK</b>: below 80% — quota available.</li>
           <li><b class="c-Watch">Watch</b>: 80–90% — plan shipments carefully.</li>
           <li><b class="c-Critical">Critical</b>: 90–100% — may run out within days.</li>
-          <li><b class="c-Exhausted">Exhausted</b>: 100% or no balance — imports pay the 25% safeguard duty unless another quota applies. New volume opens next quarter.</li>
+          <li><b class="c-Exhausted">Exhausted</b>: 100% or no balance — imports pay the 50% out-of-quota duty (Regulation (EU) 2026/1384, since 1 July 2026; 25% before) unless another quota applies. New volume opens next quarter.</li>
         </ul>
       </div>
       <div class="card">
@@ -369,6 +369,7 @@
         <ul>
           <li>Use <b>‹ ›</b> at the top right to move through the quarters. Every quarter that closes is added automatically. Records start with Q3 2026, the first quarter under Regulation (EU) 2026/1457.</li>
           <li>After a quarter closes, TARIC moves the unused volume to the next quarter and sets the balance to 0. This dashboard adds it back, so <b>Unused</b> = closing balance + volume moved, and <b>Utilisation</b> = Used ÷ Quota.</li>
+          <li>Unused volume is carried over only within the same annual period (1 July – 30 June), not from Q2 into Q3.</li>
           <li><b>Carry-over check</b>: the volume moved out of the closed quarter is compared with the volume added to the next one, order by order. The result is shown above the tabs.</li>
           <li><b>Second reading</b>: after every refresh, all Türkiye orders and 40 others are read from TARIC again. If anything differs, all orders are read again.</li>
           <li><b>Exhausted on</b>: the import date on which the quota ran out, as published by TARIC.</li>
@@ -387,7 +388,7 @@
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
           <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website refreshes itself several times a day, Mon–Fri; the exact times vary. A downloaded file is a snapshot and does not update by itself.</li>
-          <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). From 2027 the regime changes and this list must be updated.</li>
+          <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). New allocations are due from January 2027, and this list must then be updated.</li>
         </ul>
       </div>
     </div>
@@ -743,11 +744,13 @@ window.QUOTA_CATALOG = {
   const STATUS_ORDER = { Exhausted: 3, Critical: 2, Watch: 1, OK: 0, Error: -1 };
   const TR = "Türkiye", CSQ = "FTA Quota – CSQ", FTA_OTHER = "FTA Quota – Other countries";
 
+  const originName = (s) => s;
+  const catName = (code, en) => en;
   // categories of the quarter on screen (a closed quarter keeps the list it was saved with)
   let cats = CAT.categories, catInfo = {};
   function setCats(list) {
-    cats = list; catInfo = {};
-    list.forEach(([c, en], i) => (catInfo[c] = { en, idx: i }));
+    cats = list.map(([c, en]) => [c, catName(c, en)]); catInfo = {};
+    cats.forEach(([c, en], i) => (catInfo[c] = { en, idx: i }));
   }
   setCats(CAT.categories);
 
@@ -851,7 +854,7 @@ window.QUOTA_CATALOG = {
   const fmtTime = (iso) => { if (!iso) return "–"; const d = new Date(new Date(iso).getTime() + 3 * 36e5); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };   // always Istanbul time (UTC+3)
   const agoText = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.floor(m / 60)} h ${m % 60} min ago` : `${Math.floor(m / 1440)} days ago`; };
   const quarterLabel = (iso) => { const [y, m] = iso.split("-").map(Number); return `Q${Math.floor((m - 1) / 3) + 1} ${y}`; };
-  const shortOrigin = (s) => s === FTA_OTHER ? "FTA – Other countries" : s === CSQ ? "FTA – CSQ" : s;
+  const shortOrigin = (s) => s === FTA_OTHER ? "FTA – Other countries" : s === CSQ ? "FTA – CSQ" : originName(s);
 
   // Türkiye can use: own quota; backup = CSQ if own quota exists, else FTA – Other countries
   const trOwn = (cat) => Object.values(data).find((o) => o.cat === cat && o.origin === TR) || null;
@@ -865,7 +868,7 @@ window.QUOTA_CATALOG = {
   const listCountries = () => {
     const set = new Set(Object.values(data).map((o) => o.origin).filter((s) => !/FTA Quota|Other countries|Northern Ireland/.test(s)));
     const pinned = [TR, "Korea"];
-    return [...pinned, ...[...set].filter((c) => !pinned.includes(c)).sort()];
+    return [...pinned, ...[...set].filter((c) => !pinned.includes(c)).sort((a, b) => originName(a).localeCompare(originName(b)))];
   };
 
   // By Country: own order per category, otherwise the residual quota
@@ -1032,8 +1035,8 @@ window.QUOTA_CATALOG = {
     const picks = pickOrders(c);
     const own = picks.filter((p) => !p.alt).length;
     const fbName = c === "Korea" || c === TR ? "FTA – Other countries" : "Other countries";
-    $("ctryKicker").textContent = `${c.toUpperCase()} / ${fbName.toUpperCase()}`;
-    $("ctryTitle").textContent = `Quotas for ${c}`;
+    $("ctryKicker").textContent = `${originName(c).toUpperCase()} / ${fbName.toUpperCase()}`;
+    $("ctryTitle").textContent = `Quotas for ${originName(c)}`;
     $("ctrySub").textContent = `${own} own quotas · ${picks.length - own} categories without own quota show ${fbName}`;
     if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = metaLine(picks.map((p) => p.o));
     $("ctryKpis").innerHTML = kpiHtml(picks.map((p) => p.o));
@@ -1046,13 +1049,13 @@ window.QUOTA_CATALOG = {
       const usedP = Math.min(k.used / o.quota * 100 || 0, MAX);
       const awP = Math.min(o.awaiting / o.quota * 100 || 0, MAX - usedP);
       const col = `var(--${statusVar[k.status]})`;
-      return `<div class="col ${alt ? "alt" : ""}" data-order="${o.orderNo}" title="${esc(o.origin)} ${o.orderNo}&#10;Used ${nf(k.used)} t · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`} t&#10;Quota ${nf(o.quota)} t">
+      return `<div class="col ${alt ? "alt" : ""}" data-order="${o.orderNo}" title="${esc(originName(o.origin))} ${o.orderNo}&#10;Used ${nf(k.used)} t · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`} t&#10;Quota ${nf(o.quota)} t">
         <div class="pct c-${k.status}">${k.util.toFixed(1)}%</div>
         <div class="bararea">
           <div class="seg" style="bottom:0;height:${usedP / MAX * H}px;background:${col}"></div>
           <div class="seg" style="bottom:${usedP / MAX * H}px;height:${awP / MAX * H}px;background:${col};opacity:.4"></div>
         </div>
-        <div class="lab">Cat. ${o.cat}<em>${esc(alt ? shortOrigin(o.origin).replace("FTA – Other countries", "FTA-Other") : o.origin)}</em><em style="color:#94a3b8">${o.orderNo}</em></div>
+        <div class="lab">Cat. ${o.cat}<em>${esc(alt ? shortOrigin(o.origin).replace("FTA – Other countries", "FTA-Other") : originName(o.origin))}</em><em style="color:#94a3b8">${o.orderNo}</em></div>
       </div>`;
     }).join("");
     $("ctryChart").innerHTML = lines + cols;
@@ -1064,7 +1067,7 @@ window.QUOTA_CATALOG = {
     const flags = [o.critical === "Yes" ? "TARIC critical" : "", o.closedForDrawing === "Yes" ? "Closed for drawing" : ""].filter(Boolean).join(" · ");
     return `<article class="oc ${originClass(o).cls}" id="card-${o.orderNo.replace(".", "")}">
       <div class="oc-h">
-        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(o.origin)}${alt ? " <b style='color:var(--gold)'>(residual quota)</b>" : ""}</p></div>
+        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(residual quota)</b>" : ""}</p></div>
         <div>${badge(o, k)}</div>
       </div>
       <div class="big c-${k.status}">${pf(k.util)}<small>${isPast() ? "Used" : "Used + Awaiting"}</small></div>
@@ -1118,7 +1121,7 @@ window.QUOTA_CATALOG = {
       const tag = oc.backup ? `<span class="tag-tr">usable by Türkiye</span>` : "";
       const cells = {
         cat: `<td>${o.cat}</td>`,
-        origin: `<td class="org">${esc(o.origin)}${tag}</td>`,
+        origin: `<td class="org">${esc(originName(o.origin))}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
         quota: `<td class="num cell">${nf(o.quota)}${quotaParts(o) ? `<div class="ln">${quotaParts(o)}</div>` : ""}</td>`,
         used: `<td class="num">${nf(k.used)}</td>`,
@@ -1159,7 +1162,7 @@ window.QUOTA_CATALOG = {
       if (sf === "alert" && k.util < 80) return false;
       if (!["all", "alert"].includes(sf) && k.status !== sf) return false;
       if (q) {
-        const hay = `${o.orderNo} ${o.origin} ${o.origin === TR ? "turkey turkiye" : ""} ${o.cat} ${catInfo[o.cat].en}`.toLowerCase();
+        const hay = `${o.orderNo} ${o.origin} ${originName(o.origin)} ${o.origin === TR ? "turkey turkiye" : ""} ${o.cat} ${catInfo[o.cat].en}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1178,7 +1181,7 @@ window.QUOTA_CATALOG = {
     $("pastNotice").classList.toggle("hidden", !p);
     if (p) {
       const c = past.carry;
-      const chk = !c ? "" : !c.moved ? `TARIC has not moved the unused volume to ${nextQ()} yet, so these figures can still change.`
+      const chk = !c ? "" : !c.moved ? past.end.slice(5, 7) === "06" ? `Unused volume is not carried over into ${nextQ()}, because a new annual period starts on 1 July.` : `TARIC has not moved the unused volume to ${nextQ()} yet, so these figures can still change.`
         : c.differences.length ? `<b>Carry-over check: ${c.differences.length} of ${c.checked} orders differ from the volume added to ${nextQ()}</b> (${c.differences.slice(0, 8).map((x) => x.orderNo).join(", ")}${c.differences.length > 8 ? " …" : ""}). Check these on TARIC.`
         : `Carry-over check: matches the volume added to ${nextQ()} for all ${c.checked} orders (${fmtTime(c.checkedAt)}).`;
       $("pastNotice").innerHTML = `<b>Final result of ${quarterLabel(past.start)}</b> (${fmtDate(past.start)} – ${fmtDate(past.end)}).${c && !c.moved ? "" : ` TARIC shows a balance near 0 for this quarter because unused volume was moved to ${nextQ()}; here it is added back as Unused.`}<br>${chk}`;
@@ -1212,7 +1215,7 @@ window.QUOTA_CATALOG = {
     const key = "ctry:" + state.country;
     if (state.live && !isPast() && !state.fetchedCats.has(key)) {
       state.fetchedCats.add(key);
-      refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${state.country}`);
+      refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${originName(state.country)}`);
     }
   }
   function autoFetchCategory() {
@@ -1247,7 +1250,7 @@ window.QUOTA_CATALOG = {
   // country and category lists follow the quarter on screen
   function fillLists() {
     const countries = listCountries();
-    $("countrySel").innerHTML = countries.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    $("countrySel").innerHTML = countries.map((c) => `<option value="${esc(c)}">${esc(originName(c))}</option>`).join("");
     if (!countries.includes(state.country)) state.country = TR;
     $("countrySel").value = state.country;
     if (!catInfo[state.category]) state.category = cats[0][0];
@@ -1262,7 +1265,7 @@ window.QUOTA_CATALOG = {
     render(); autoFetchCountry();
   });
   $("ctryRefresh").addEventListener("click", () =>
-    refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${state.country}`));
+    refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${originName(state.country)}`));
   $("ctryChart").addEventListener("click", (e) => {
     const col = e.target.closest(".col"); if (!col) return;
     const card = $("card-" + col.dataset.order.replace(".", ""));
