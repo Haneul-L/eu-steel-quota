@@ -1383,7 +1383,7 @@ window.QUOTA_CATALOG = {
     render();
     state.live = await ping();
     if (!state.live && location.protocol.startsWith("http")) {
-      state.web = location.hostname === "haneul-l.github.io";
+      state.web = /\.(github\.io|workers\.dev)$/.test(location.hostname);
       state.published = await loadPublished();
     }
     await loadQuarterList();

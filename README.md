@@ -2,7 +2,7 @@
 
 EU steel safeguard quota dashboard for the Istanbul office, built on public EU TARIC data.
 
-- Site: https://haneul-l.github.io/eu-steel-quota/
+- Site: https://eu-steel-quota.ist-sky.workers.dev/ (한국어: https://eu-steel-quota.ist-sky.workers.dev/ko/)
 - Data: `data/latest.json`, refreshed by GitHub Actions about every 2 hours, 06:00–18:00 Istanbul time, Monday–Friday
   (`.github/workflows/update-data.yml` → `scripts/fetch_taric.py`)
 - Manual update: **Actions → Update TARIC data → Run workflow**
