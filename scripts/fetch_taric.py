@@ -1,5 +1,7 @@
 """Fetch every quota order from TARIC and save data/latest.json (run by GitHub Actions).
 
+Also keeps the final result of the previous quarter in data/history/<quarter start>.json.
+
 Orders that fail keep their previous value, so one bad fetch never blanks the site.
 If TARIC is down for the whole run, the previous file is kept and the run only fails once data is stale.
 Run locally:  py scripts/fetch_taric.py
@@ -18,14 +20,62 @@ CATALOG = os.path.join(ROOT, "catalog.js")
 OUT_FILE = os.path.join(ROOT, "data", "latest.json")
 RETRIES = 3                  # attempts when every request fails
 RETRY_WAIT = 180             # seconds between attempts
+HISTORY_DIR = os.path.join(ROOT, "data", "history")
+HISTORY_DAYS = 7             # re-check the previous quarter once a week (late allocations still change it)
 STALE_HOURS = 30             # only fail the run (GitHub e-mails the owner) when data is older than this
 
 
-def main():
+def read_catalog():
+    """{order: (category, origin)}"""
     with open(CATALOG, encoding="utf-8") as f:
-        orders = re.findall(r'\["(09\.\d{4})",', f.read())
-    start = taric.quarter_start(date.today())
+        rows = re.findall(r'\["(09\.\d{4})", *"([^"]+)", *"([^"]+)"', f.read())
+    return {no: (cat, origin) for no, cat, origin in rows}
 
+
+def update_previous_quarter(catalog, start):
+    prev = taric.previous_quarter_start(start)
+    path = os.path.join(HISTORY_DIR, prev + ".json")
+    items = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(old["updatedAt"])
+        if old["missing"] == 0 and age.days < HISTORY_DAYS:
+            return
+        items = old["items"]
+        # the saved quarter keeps its own order list, even after catalog.js moves to a new regulation
+        catalog = {**catalog, **{no: (i["cat"], i["origin"]) for no, i in items.items()}} if old["missing"] else \
+                  {no: (i["cat"], i["origin"]) for no, i in items.items()}
+
+    result = taric.fetch_many(list(catalog), prev, force=True)
+    if not result["success"]:
+        print(f"::warning::Previous quarter {prev}: no order could be read this run")
+        return
+    for it in result["items"]:
+        if it["error"] or it["periodStart"] != prev:
+            continue
+        cat, origin = catalog[it["orderNo"]]
+        items[it["orderNo"]] = {"orderNo": it["orderNo"], "cat": cat, "origin": origin, **{k: it[k] for k in (
+            "quota", "balance", "transferredOut", "awaiting", "allocationDate", "exhaustionDate",
+            "taricUpdated", "periodEnd", "fetchedAt")}}
+    os.makedirs(HISTORY_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"start": prev, "end": max(i["periodEnd"] for i in items.values()),
+                   "updatedAt": result["completedAt"], "missing": len(set(catalog) - set(items)),
+                   "items": items}, f, ensure_ascii=False)
+    print(f"Previous quarter {prev}: {len(items)} saved, {len(set(catalog) - set(items))} missing, {result['seconds']} s")
+
+
+def main():
+    catalog = read_catalog()
+    start = taric.quarter_start(date.today())
+    try:
+        update_current(list(catalog), start)
+    finally:
+        update_previous_quarter(catalog, start)
+
+
+def update_current(orders, start):
     old = {}
     if os.path.exists(OUT_FILE):
         with open(OUT_FILE, encoding="utf-8") as f:

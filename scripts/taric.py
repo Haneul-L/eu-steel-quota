@@ -6,10 +6,13 @@ import threading
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 TARIC_URL = "https://ec.europa.eu/taxation_customs/dds2/taric/quota_tariff_details.jsp"
 CACHE_TTL = 10 * 60          # same order is fetched from TARIC at most once per 10 minutes
+RETRY_PASSES = 4             # failed orders are asked again (TARIC answers 429 when asked too fast)
+RETRY_PAUSE = 10             # seconds between passes
+RETRY_LIMIT = 8 * 60         # no new pass after this many seconds
 MAX_WORKERS = 6              # parallel TARIC requests (too many may get blocked)
 ORDER_RE = re.compile(r"^09\.\d{4}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -20,6 +23,10 @@ _lock = threading.Lock()
 
 def quarter_start(d: date) -> str:
     return date(d.year, (d.month - 1) // 3 * 3 + 1, 1).isoformat()
+
+
+def previous_quarter_start(start: str) -> str:
+    return quarter_start(date.fromisoformat(start) - timedelta(days=1))
 
 
 def dmy_to_iso(s):
@@ -53,6 +60,8 @@ def parse_taric(page: str) -> dict:
         "quota": amount / 1000,          # kg -> t
         "balance": balance / 1000,
         "awaiting": awaiting / 1000,
+        # unused volume moved to the next quarter after closing (TARIC then shows Balance 0)
+        "transferredOut": (num(find(r"Transferred Amount ([\d.,]+) ?Kilogram To ON")) or 0.0) / 1000,
         "initialQuota": (num(find(r"Initial amount ([\d.,]+) ?Kilogram")) or amount) / 1000,
         "originLive": find(r"Origin (.+?) Initial amount"),
         "taricUpdated": dmy_to_iso(find(r"Last TARIC update: ?(\d{2}-\d{2}-\d{4})")),
@@ -104,6 +113,14 @@ def fetch_many(orders, start, force):
     started = time.time()
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         items = list(ex.map(lambda o: fetch_order(o, start, force), orders))
+        for _ in range(RETRY_PASSES - 1):
+            failed = [n for n, i in enumerate(items) if i["error"]]
+            # everything failing = TARIC is down; the caller decides whether to wait longer
+            if not failed or len(failed) == len(items) or time.time() - started > RETRY_LIMIT:
+                break
+            time.sleep(RETRY_PAUSE)
+            for n, item in zip(failed, ex.map(lambda n: fetch_order(orders[n], start, force), failed)):
+                items[n] = item
     return {
         "start": start,
         "requested": len(orders),
