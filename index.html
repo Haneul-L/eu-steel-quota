@@ -28,6 +28,8 @@
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
   header{background:var(--navy);color:#fff;padding:22px 0 16px}
+  .lang{margin-left:auto;align-self:flex-start;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
   .qsw b small{font-size:15px;font-weight:500;color:#fff}
@@ -189,6 +191,7 @@
         <div class="eyebrow">EU TRQ MONITORING · POSCO INTERNATIONAL ISTANBUL</div>
         <h1>EU Steel Quota <small>Tariff rate quota · TARIC</small></h1>
       </div>
+      <a class="lang hidden" id="langBtn" href="ko/" lang="ko" hreflang="ko">한국어</a>
     </div>
     <div class="hdr-meta">
       <span><span id="modeDot" class="dot"></span><span id="modeText">Checking connection…</span></span>
@@ -1226,6 +1229,8 @@ window.QUOTA_CATALOG = {
   }
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
+  // the other language opens on the same tab (shared storage) and the same quarter (#q=)
+  $("langBtn").addEventListener("click", (e) => { e.currentTarget.hash = isPast() ? "q=" + past.start : ""; });
   $("quarterSw").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled || state.loading) return;
     state.loading = true;
@@ -1325,6 +1330,9 @@ window.QUOTA_CATALOG = {
       : state.published ? `<b>Last refreshed ${fmtTime(state.published)}</b> (Istanbul time) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
       : `<b>Data as of ${asOf}</b> · snapshot file`;
     showGlobalWarnings();
+    $("langBtn").classList.toggle("hidden", !state.published);
+    const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
+    if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
     if (!state.live) return;
     await loadLast();
     render();

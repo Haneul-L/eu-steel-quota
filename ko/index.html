@@ -28,6 +28,8 @@
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
   header{background:var(--navy);color:#fff;padding:22px 0 16px}
+  .lang{margin-left:auto;align-self:flex-start;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
   .qsw b small{font-size:15px;font-weight:500;color:#fff}
@@ -189,6 +191,7 @@
         <div class="eyebrow">EU TRQ 모니터링 · 포스코인터내셔널 이스탄불지사</div>
         <h1>EU 철강 쿼터 <small>관세할당 · TARIC</small></h1>
       </div>
+      <a class="lang hidden" id="langBtn" href="../" lang="en" hreflang="en">English</a>
     </div>
     <div class="hdr-meta">
       <span><span id="modeDot" class="dot"></span><span id="modeText">연결 확인 중…</span></span>
@@ -756,8 +759,8 @@ window.QUOTA_CATALOG = {
   setCats(CAT.categories);
 
   const store = {
-    get(k, d) { try { return localStorage.getItem("euq-ko." + k) ?? d; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem("euq-ko." + k, v); } catch {} }
+    get(k, d) { try { return localStorage.getItem("euq-en." + k) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("euq-en." + k, v); } catch {} }
   };
   const state = {
     tab: store.get("tab", "turkiye"),
@@ -1227,6 +1230,8 @@ window.QUOTA_CATALOG = {
   }
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
+  // the other language opens on the same tab (shared storage) and the same quarter (#q=)
+  $("langBtn").addEventListener("click", (e) => { e.currentTarget.hash = isPast() ? "q=" + past.start : ""; });
   $("quarterSw").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled || state.loading) return;
     state.loading = true;
@@ -1326,6 +1331,9 @@ window.QUOTA_CATALOG = {
       : state.published ? `<b>마지막 새로고침 ${fmtTime(state.published)}</b> (이스탄불 시간) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
       : `<b>${asOf} 기준</b> · 저장된 값`;
     showGlobalWarnings();
+    $("langBtn").classList.toggle("hidden", !state.published);
+    const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
+    if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
     if (!state.live) return;
     await loadLast();
     render();
