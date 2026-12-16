@@ -32,8 +32,6 @@
   .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{background:rgba(255,255,255,.28)}
   .run:disabled{background:transparent;cursor:progress}
-  .keybox input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;width:min(420px,100%);margin:8px 6px 0 0}
-  .keybox .btn{padding:8px 16px;margin-top:8px}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
@@ -209,11 +207,6 @@
   <div class="notice warn hidden" id="globalNotice"></div>
 
   <div class="notice warn hidden" id="runNotice" role="status"></div>
-  <form class="notice keybox hidden" id="keyBox" autocomplete="off">
-    <b>Key for the "Refresh now" button</b><br>
-    Paste the GitHub key. It is saved only in this browser and sent only to GitHub. Do not do this on a shared computer.<br>
-    <input type="password" id="keyInput" aria-label="GitHub key" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Save</button> <button class="btn ghost" type="button" id="keyDel">Delete saved key</button>
-  </form>
   <div class="notice hidden" id="pastNotice"></div>
 
   <nav class="tabs" id="tabs">
@@ -401,7 +394,7 @@
         <h4>Data source &amp; freshness</h4>
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
-          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website refreshes itself several times a day, Mon–Fri; the exact times vary. The office can also start a refresh with the "Refresh now" button. A downloaded file is a snapshot and does not update by itself.</li>
+          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website reads TARIC live for the tab you open and when you press "Refresh now"; the header shows the time for that tab. In "All Orders" press the button to read everything (about 20 seconds). If TARIC cannot be reached, the last saved figures are shown. A downloaded file is a snapshot and does not update by itself.</li>
           <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). New allocations are due from January 2027, and this list must then be updated.</li>
         </ul>
       </div>
@@ -1205,6 +1198,7 @@ window.QUOTA_CATALOG = {
     }
     document.querySelectorAll(".nowonly").forEach((el) => el.classList.toggle("hidden", p));
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
+    $("runBtn").classList.toggle("hidden", p || !state.web);
     $("chipAvail").textContent = p ? "Türkiye quota not used up" : "Türkiye quota still open";
     $("utilNote").textContent = p ? "Utilisation = Used ÷ Quota" : "Utilisation = (Used + Awaiting) ÷ Quota";
   }
@@ -1217,6 +1211,7 @@ window.QUOTA_CATALOG = {
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
     if (state.tab === "all") renderAll();
+    if (state.web) showMode();
   }
 
   // ---------- events ----------
@@ -1226,6 +1221,7 @@ window.QUOTA_CATALOG = {
     render();
     if (t === "category") autoFetchCategory();
     if (t === "country") autoFetchCountry();
+    autoRead();
   }
   function autoFetchCountry() {
     const key = "ctry:" + state.country;
@@ -1242,51 +1238,52 @@ window.QUOTA_CATALOG = {
   }
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
-  // ---------- "Refresh now": starts the GitHub Action with the key saved in this browser only ----------
-  const GH = "https://api.github.com/repos/Haneul-L/eu-steel-quota";
-  const ghKey = { get() { try { return localStorage.getItem("euq-key") || ""; } catch { return ""; } },
-    set(v) { try { v ? localStorage.setItem("euq-key", v) : localStorage.removeItem("euq-key"); } catch {} } };
-  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  async function gh(path, options = {}, accept = "application/vnd.github+json") {
-    const r = await fetch(GH + path, { ...options, cache: "no-store", headers: { Authorization: "Bearer " + ghKey.get(), Accept: accept } });
-    if (r.status === 401) throw new Error("The key is wrong or has expired. Register a new one.");
-    if (r.status === 403 || r.status === 404) throw new Error("This key is not allowed to start the refresh (Actions: Read and write is needed).");
-    if (!r.ok) throw new Error("GitHub answered " + r.status);
-    return r;
-  }
+  // ---------- website: reads TARIC live through a small server (live_server/worker.js), when opened and on "Refresh now" ----------
+  const LIVE_URL = "https://eu-steel-quota.haneul-jin-lee.workers.dev/api/live";
+  // only the orders of the open tab are read (TARIC refuses too many requests); all orders only on a click in "All Orders"
+  const viewOrders = () => [...new Set(state.tab === "country" ? pickOrders(state.country).map((p) => p.o.orderNo)
+    : state.tab === "category" ? Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo)
+    : state.tab === "all" ? Object.keys(data) : trOrders())];
+  // the header tells the time of the oldest figure on the open tab
+  const viewTime = () => viewOrders().map((no) => data[no].fetchedAt || "").sort()[0] || state.published;
   const runSay = (text) => { $("runNotice").textContent = text; $("runNotice").classList.toggle("hidden", !text); };
-  const newestRun = async () => (await (await gh("/actions/workflows/update-data.yml/runs?event=workflow_dispatch&per_page=1")).json()).workflow_runs[0] || null;
+  let reading = false;
   async function refreshNow() {
-    const btn = $("runBtn"), before = state.published;
+    if (reading || isPast()) return;
+    reading = true;
+    const btn = $("runBtn"), start = state.start, all = viewOrders();
+    let done = 0, failed = [];
+    const read = async (orders) => {
+      const r = await fetch(`${LIVE_URL}?orders=${orders.join(",")}&start=${start}`, { cache: "no-store", signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      j.items.forEach((it) => { if (it.error) failed.push(it.orderNo); else { merge(it, "live"); done++; } });
+    };
     btn.disabled = true; runSay("");
     try {
-      btn.textContent = "Starting…";
-      const last = await newestRun();
-      await gh("/actions/workflows/update-data.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
-      const t0 = Date.now();
-      let run = null;
-      while (!(run && run.status === "completed")) {
-        if (Date.now() - t0 > 15 * 60e3) throw new Error("It is taking longer than 15 minutes. Open the page again later.");
-        await wait(4000);
-        const n = await newestRun();
-        if (n && (!last || n.id !== last.id)) run = n;
-        btn.textContent = `Reading TARIC… ${Math.round((Date.now() - t0) / 1000)} s`;
+      for (let i = 0; i < all.length; i += 30) {
+        btn.textContent = `Reading TARIC… ${i} of ${all.length}`;
+        if (i) await wait(500);
+        await read(all.slice(i, i + 30));
+        render();
       }
-      if (run.conclusion !== "success") throw new Error("The refresh did not finish. Try again in a few minutes.");
-      const j = await (await gh("/contents/data/latest.json?ref=main", {}, "application/vnd.github.raw+json")).json();
-      if (j.updatedAt === before) throw new Error("TARIC did not answer, so the previous figures are kept. Try again later.");
-      state.published = applyPublished(j);
-      showMode(); showGlobalWarnings(); render();
-    } catch (e) { runSay(e.message); }
-    btn.disabled = false; btn.textContent = "Refresh now";
+      const again = failed; failed = [];
+      for (let i = 0; i < again.length; i += 30) { await wait(5000); await read(again.slice(i, i + 30)); }
+      if (failed.length) runSay(`${failed.length} of ${all.length} orders could not be read from TARIC just now. They keep their previous figures.`);
+    } catch {
+      runSay(done ? `Only ${done} of ${all.length} orders were refreshed. The rest keep their previous figures. Please try again in a few minutes.`
+        : "TARIC cannot be read live right now. The figures below are from the last refresh. Please try again in a few minutes.");
+    }
+    reading = false; btn.disabled = false; btn.textContent = "Refresh now";
+    render(); showGlobalWarnings();
+    if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }
-  function showKeyBox() { $("keyBox").classList.toggle("hidden", location.hash !== "#key"); }
-  const showRunBtn = () => $("runBtn").classList.toggle("hidden", !(state.published && ghKey.get()));
-  window.addEventListener("hashchange", showKeyBox);
-  showKeyBox();
-  const leaveKeyBox = () => { $("keyInput").value = ""; history.replaceState(null, "", location.pathname); showKeyBox(); showRunBtn(); };
-  $("keyBox").addEventListener("submit", (e) => { e.preventDefault(); const v = $("keyInput").value.trim(); if (v) { ghKey.set(v); leaveKeyBox(); } });
-  $("keyDel").addEventListener("click", () => { ghKey.set(""); leaveKeyBox(); });
+  function autoRead() {
+    if (!state.web || isPast() || state.tab === "all" || state.tab === "help") return;
+    if (Date.now() - new Date(viewTime() || 0) > 10 * 60e3 && !tried.has(viewKey())) { if (!reading) tried.add(viewKey()); refreshNow(); }
+  }
+  const tried = new Set(), viewKey = () => [state.tab, state.tab === "country" && state.country, state.tab === "category" && state.category].join();
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   $("runBtn").addEventListener("click", refreshNow);
 
   // the other language opens on the same tab (shared storage) and the same quarter (#q=)
@@ -1327,7 +1324,7 @@ window.QUOTA_CATALOG = {
   $("countrySel").addEventListener("change", (e) => {
     state.country = e.target.value; store.set("country", state.country);
     $("ctryMeta").innerHTML = "";
-    render(); autoFetchCountry();
+    render(); autoFetchCountry(); autoRead();
   });
   $("ctryRefresh").addEventListener("click", () =>
     refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${originName(state.country)}`));
@@ -1344,7 +1341,7 @@ window.QUOTA_CATALOG = {
   $("catSel").addEventListener("change", (e) => {
     state.category = e.target.value; store.set("category", state.category);
     $("catMeta").innerHTML = "";
-    render(); autoFetchCategory();
+    render(); autoFetchCategory(); autoRead();
   });
   function bindSort(tableId, sortObj) {
     $(tableId).addEventListener("click", (e) => {
@@ -1375,10 +1372,11 @@ window.QUOTA_CATALOG = {
   }
 
   function showMode() {
+    const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
     $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
-      : state.published ? `<b>Last refreshed ${fmtTime(state.published)}</b> (Istanbul time) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
+      : state.published ? `<b>Last refreshed ${fmtTime(at)}</b> (Istanbul time) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
       : `<b>Data as of ${asOf}</b> · snapshot file`;
   }
 
@@ -1387,17 +1385,18 @@ window.QUOTA_CATALOG = {
     render();
     state.live = await ping();
     if (!state.live && location.protocol.startsWith("http")) {
+      state.web = location.hostname === "haneul-l.github.io";
       state.published = await loadPublished();
     }
     await loadQuarterList();
     fillLists();
     render();
     showMode();
-    showRunBtn();
     showGlobalWarnings();
     $("langBtn").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
     if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
+    autoRead();
     if (!state.live) return;
     await loadLast();
     render();

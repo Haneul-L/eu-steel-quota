@@ -32,8 +32,6 @@
   .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{background:rgba(255,255,255,.28)}
   .run:disabled{background:transparent;cursor:progress}
-  .keybox input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;width:min(420px,100%);margin:8px 6px 0 0}
-  .keybox .btn{padding:8px 16px;margin-top:8px}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
@@ -209,11 +207,6 @@
   <div class="notice warn hidden" id="globalNotice"></div>
 
   <div class="notice warn hidden" id="runNotice" role="status"></div>
-  <form class="notice keybox hidden" id="keyBox" autocomplete="off">
-    <b>"지금 새로고침" 단추용 키</b><br>
-    GitHub 키를 붙여넣으세요. 이 브라우저에만 저장되고 GitHub에만 보냅니다. 함께 쓰는 PC에서는 등록하지 마세요.<br>
-    <input type="password" id="keyInput" aria-label="GitHub 키" autocomplete="off" spellcheck="false"><button class="btn" type="submit">저장</button> <button class="btn ghost" type="button" id="keyDel">저장된 키 지우기</button>
-  </form>
   <div class="notice hidden" id="pastNotice"></div>
 
   <nav class="tabs" id="tabs">
@@ -401,7 +394,7 @@
         <h4>자료 출처와 갱신</h4>
         <ul>
           <li>EU TARIC의 공개 쿼터 페이지 자료입니다. 쿼터 번호를 누르면 공식 페이지가 열립니다.</li>
-          <li>맨 위에 TARIC에서 실제로 값을 받아온 시각이 나옵니다(모두 이스탄불 시간). 평일에 하루 여러 번 자동으로 새로고침되며 시각은 일정하지 않습니다. 지사에서 "지금 새로고침" 단추로 바로 갱신할 수도 있습니다.</li>
+          <li>화면 위쪽에 TARIC에서 마지막으로 새로 받은 실제 시각이 나옵니다(모두 이스탄불 시각). 탭을 열거나 "지금 새로고침"을 누르면 그 탭의 쿼터를 TARIC에서 바로 조회하고, 시각도 그 탭 기준으로 나옵니다. "전체 쿼터" 탭은 단추를 눌러야 전부 조회합니다(20초쯤). TARIC에 연결되지 않으면 마지막으로 저장된 값을 보여줍니다. 내려받은 파일은 그 시점의 사본이라 저절로 바뀌지 않습니다.</li>
           <li>쿼터 목록과 기준 물량: 규정 (EU) 2026/1457 부속서 I (2026년 7월 1일 ~ 12월 31일). 2027년 1월부터는 새 배정이 필요하며, 그때 이 목록도 바꿔야 합니다.</li>
         </ul>
       </div>
@@ -1206,6 +1199,7 @@ window.QUOTA_CATALOG = {
     }
     document.querySelectorAll(".nowonly").forEach((el) => el.classList.toggle("hidden", p));
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
+    $("runBtn").classList.toggle("hidden", p || !state.web);
     $("chipAvail").textContent = p ? "튀르키예 쿼터 안 쓰고 남음" : "튀르키예 쿼터 남음";
     $("utilNote").textContent = p ? "소진율 = 사용 ÷ 쿼터" : "소진율 = (사용 + 배정 대기) ÷ 쿼터";
   }
@@ -1218,6 +1212,7 @@ window.QUOTA_CATALOG = {
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
     if (state.tab === "all") renderAll();
+    if (state.web) showMode();
   }
 
   // ---------- events ----------
@@ -1227,6 +1222,7 @@ window.QUOTA_CATALOG = {
     render();
     if (t === "category") autoFetchCategory();
     if (t === "country") autoFetchCountry();
+    autoRead();
   }
   function autoFetchCountry() {
     const key = "ctry:" + state.country;
@@ -1243,51 +1239,52 @@ window.QUOTA_CATALOG = {
   }
   const trOrders = () => cats.flatMap(([c]) => [trOwn(c), trBackup(c)]).filter(Boolean).map((o) => o.orderNo);
 
-  // ---------- "Refresh now": starts the GitHub Action with the key saved in this browser only ----------
-  const GH = "https://api.github.com/repos/Haneul-L/eu-steel-quota";
-  const ghKey = { get() { try { return localStorage.getItem("euq-key") || ""; } catch { return ""; } },
-    set(v) { try { v ? localStorage.setItem("euq-key", v) : localStorage.removeItem("euq-key"); } catch {} } };
-  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  async function gh(path, options = {}, accept = "application/vnd.github+json") {
-    const r = await fetch(GH + path, { ...options, cache: "no-store", headers: { Authorization: "Bearer " + ghKey.get(), Accept: accept } });
-    if (r.status === 401) throw new Error("키가 틀렸거나 기한이 지났습니다. 새 키를 등록하세요.");
-    if (r.status === 403 || r.status === 404) throw new Error("이 키에는 실행 권한이 없습니다. Actions 권한을 Read and write로 만들어야 합니다.");
-    if (!r.ok) throw new Error("GitHub 오류 " + r.status);
-    return r;
-  }
+  // ---------- website: reads TARIC live through a small server (live_server/worker.js), when opened and on "Refresh now" ----------
+  const LIVE_URL = "https://eu-steel-quota.haneul-jin-lee.workers.dev/api/live";
+  // only the orders of the open tab are read (TARIC refuses too many requests); all orders only on a click in "All Orders"
+  const viewOrders = () => [...new Set(state.tab === "country" ? pickOrders(state.country).map((p) => p.o.orderNo)
+    : state.tab === "category" ? Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo)
+    : state.tab === "all" ? Object.keys(data) : trOrders())];
+  // the header tells the time of the oldest figure on the open tab
+  const viewTime = () => viewOrders().map((no) => data[no].fetchedAt || "").sort()[0] || state.published;
   const runSay = (text) => { $("runNotice").textContent = text; $("runNotice").classList.toggle("hidden", !text); };
-  const newestRun = async () => (await (await gh("/actions/workflows/update-data.yml/runs?event=workflow_dispatch&per_page=1")).json()).workflow_runs[0] || null;
+  let reading = false;
   async function refreshNow() {
-    const btn = $("runBtn"), before = state.published;
+    if (reading || isPast()) return;
+    reading = true;
+    const btn = $("runBtn"), start = state.start, all = viewOrders();
+    let done = 0, failed = [];
+    const read = async (orders) => {
+      const r = await fetch(`${LIVE_URL}?orders=${orders.join(",")}&start=${start}`, { cache: "no-store", signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      j.items.forEach((it) => { if (it.error) failed.push(it.orderNo); else { merge(it, "live"); done++; } });
+    };
     btn.disabled = true; runSay("");
     try {
-      btn.textContent = "시작하는 중…";
-      const last = await newestRun();
-      await gh("/actions/workflows/update-data.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
-      const t0 = Date.now();
-      let run = null;
-      while (!(run && run.status === "completed")) {
-        if (Date.now() - t0 > 15 * 60e3) throw new Error("15분이 넘게 걸리고 있습니다. 나중에 사이트를 다시 열어 보세요.");
-        await wait(4000);
-        const n = await newestRun();
-        if (n && (!last || n.id !== last.id)) run = n;
-        btn.textContent = `TARIC 조회 중… ${Math.round((Date.now() - t0) / 1000)}초`;
+      for (let i = 0; i < all.length; i += 30) {
+        btn.textContent = `TARIC 조회 중… ${i}/${all.length}`;
+        if (i) await wait(500);
+        await read(all.slice(i, i + 30));
+        render();
       }
-      if (run.conclusion !== "success") throw new Error("갱신이 끝까지 되지 않았습니다. 몇 분 뒤 다시 눌러 주세요.");
-      const j = await (await gh("/contents/data/latest.json?ref=main", {}, "application/vnd.github.raw+json")).json();
-      if (j.updatedAt === before) throw new Error("TARIC이 응답하지 않아 이전 값을 그대로 둡니다. 나중에 다시 눌러 주세요.");
-      state.published = applyPublished(j);
-      showMode(); showGlobalWarnings(); render();
-    } catch (e) { runSay(e.message); }
-    btn.disabled = false; btn.textContent = "지금 새로고침";
+      const again = failed; failed = [];
+      for (let i = 0; i < again.length; i += 30) { await wait(5000); await read(again.slice(i, i + 30)); }
+      if (failed.length) runSay(`${all.length}건 중 ${failed.length}건은 지금 TARIC에서 읽지 못해 이전 값을 그대로 둡니다.`);
+    } catch {
+      runSay(done ? `${all.length}건 중 ${done}건만 새로 읽었습니다. 나머지는 이전 값입니다. 몇 분 뒤 다시 눌러 주세요.`
+        : "지금은 TARIC을 바로 읽을 수 없습니다. 아래 숫자는 마지막으로 저장된 값입니다. 몇 분 뒤 다시 눌러 주세요.");
+    }
+    reading = false; btn.disabled = false; btn.textContent = "지금 새로고침";
+    render(); showGlobalWarnings();
+    if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }
-  function showKeyBox() { $("keyBox").classList.toggle("hidden", location.hash !== "#key"); }
-  const showRunBtn = () => $("runBtn").classList.toggle("hidden", !(state.published && ghKey.get()));
-  window.addEventListener("hashchange", showKeyBox);
-  showKeyBox();
-  const leaveKeyBox = () => { $("keyInput").value = ""; history.replaceState(null, "", location.pathname); showKeyBox(); showRunBtn(); };
-  $("keyBox").addEventListener("submit", (e) => { e.preventDefault(); const v = $("keyInput").value.trim(); if (v) { ghKey.set(v); leaveKeyBox(); } });
-  $("keyDel").addEventListener("click", () => { ghKey.set(""); leaveKeyBox(); });
+  function autoRead() {
+    if (!state.web || isPast() || state.tab === "all" || state.tab === "help") return;
+    if (Date.now() - new Date(viewTime() || 0) > 10 * 60e3 && !tried.has(viewKey())) { if (!reading) tried.add(viewKey()); refreshNow(); }
+  }
+  const tried = new Set(), viewKey = () => [state.tab, state.tab === "country" && state.country, state.tab === "category" && state.category].join();
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   $("runBtn").addEventListener("click", refreshNow);
 
   // the other language opens on the same tab (shared storage) and the same quarter (#q=)
@@ -1328,7 +1325,7 @@ window.QUOTA_CATALOG = {
   $("countrySel").addEventListener("change", (e) => {
     state.country = e.target.value; store.set("country", state.country);
     $("ctryMeta").innerHTML = "";
-    render(); autoFetchCountry();
+    render(); autoFetchCountry(); autoRead();
   });
   $("ctryRefresh").addEventListener("click", () =>
     refresh(pickOrders(state.country).map((p) => p.o.orderNo), `orders for ${originName(state.country)}`));
@@ -1345,7 +1342,7 @@ window.QUOTA_CATALOG = {
   $("catSel").addEventListener("change", (e) => {
     state.category = e.target.value; store.set("category", state.category);
     $("catMeta").innerHTML = "";
-    render(); autoFetchCategory();
+    render(); autoFetchCategory(); autoRead();
   });
   function bindSort(tableId, sortObj) {
     $(tableId).addEventListener("click", (e) => {
@@ -1376,10 +1373,11 @@ window.QUOTA_CATALOG = {
   }
 
   function showMode() {
+    const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
     $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>실시간</b> · TARIC 연결됨"
-      : state.published ? `<b>마지막 새로고침 ${fmtTime(state.published)}</b> (이스탄불 시간) · ${agoText(state.published)}${state.partial ? " · " + state.partial : ""}`
+      : state.published ? `<b>마지막 새로고침 ${fmtTime(at)}</b> (이스탄불 시간) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
       : `<b>${asOf} 기준</b> · 저장된 값`;
   }
 
@@ -1388,17 +1386,18 @@ window.QUOTA_CATALOG = {
     render();
     state.live = await ping();
     if (!state.live && location.protocol.startsWith("http")) {
+      state.web = location.hostname === "haneul-l.github.io";
       state.published = await loadPublished();
     }
     await loadQuarterList();
     fillLists();
     render();
     showMode();
-    showRunBtn();
     showGlobalWarnings();
     $("langBtn").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
     if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
+    autoRead();
     if (!state.live) return;
     await loadLast();
     render();
