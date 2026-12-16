@@ -57,6 +57,7 @@ def parse_taric(page: str) -> dict:
     validity = re.search(r"Validity period (\d{2}-\d{2}-\d{4}) ?- ?(\d{2}-\d{2}-\d{4})", text)
 
     return {
+        "number": find(r"Order number (\d{6})\b"),
         "quota": amount / 1000,          # kg -> t
         "balance": balance / 1000,
         "awaiting": awaiting / 1000,
@@ -74,6 +75,26 @@ def parse_taric(page: str) -> dict:
         "critical": find(r"Critical (Yes|No)"),
         "closedForDrawing": find(r"Closed for drawing requests (Yes|No)"),
     }
+
+
+def wrong_page(i: dict, order_no: str, start: str):
+    """TARIC sometimes sends a page with broken dates when it is busy; returns the reason, or None if fine"""
+    if i["number"] != order_no.replace(".", ""):
+        return "TARIC returned another order"
+    def days(a, b):
+        try:
+            return (date.fromisoformat(b) - date.fromisoformat(a)).days
+        except (TypeError, ValueError):
+            return 99999
+    if not (0 <= days(i["periodStart"], start) <= 366 and 27 <= days(start, i["periodEnd"]) <= 366):
+        return "TARIC returned another period"
+    if any(d and abs(days(d, start)) > 800 for d in (i["taricUpdated"], i["allocationDate"], i["lastImportDate"], i["exhaustionDate"])):
+        return "TARIC returned broken dates"
+    if i["allocationDate"] and i["lastImportDate"] and i["allocationDate"] < i["lastImportDate"]:
+        return "TARIC returned broken dates"
+    if abs(i["initialQuota"] + i["transferredIn"] - i["quota"]) > 0.01 or i["balance"] > i["quota"] + 0.01:
+        return "TARIC figures do not add up"
+    return None
 
 
 def source_url(order_no: str, start: str) -> str:
@@ -99,7 +120,12 @@ def fetch_order(order_no: str, start: str, force: bool) -> dict:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (EU steel quota monitor)"})
         with urllib.request.urlopen(req, timeout=20) as res:
             page = res.read().decode("utf-8", errors="replace")
-        item.update(parse_taric(page))
+        read = parse_taric(page)
+        why = wrong_page(read, order_no, start)
+        if why:
+            raise ValueError(why)
+        del read["number"]
+        item.update(read)
     except Exception as e:  # one failure does not stop the rest
         item["error"] = str(e)[:200]
     item["fetchedAt"] = now_iso()
