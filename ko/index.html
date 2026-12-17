@@ -28,23 +28,23 @@
   a{color:var(--teal)}
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
-  header{background:var(--navy);color:#fff;padding:22px 0 16px}
-  .lang{margin-left:auto;align-self:flex-start;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  header{background:var(--navy);color:#fff}
+  .lang{margin-left:auto;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
   .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{background:rgba(255,255,255,.28)}
   .run:disabled{background:transparent;cursor:progress}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
-  .qsw b{min-width:170px;text-align:center;font-size:21px;white-space:nowrap}
-  .qsw b small{font-size:15px;font-weight:500;color:#fff}
-  .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:38px;line-height:1;padding:0 12px 8px;cursor:pointer}
+  .qsw b{min-width:170px;text-align:center;font-size:20px;line-height:32px;white-space:nowrap}
+  .qsw b small{font-size:13px;font-weight:500;color:#fff}
+  .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:32px;line-height:26px;height:32px;padding:0 12px 6px;cursor:pointer}
   .qsw button:disabled{color:rgba(233,217,166,.4);cursor:default}
-  .brand{display:flex;align-items:center;gap:14px}
-  .eyebrow{font-size:10.5px;letter-spacing:2px;font-weight:700;color:var(--gold-2)}
-  .brand h1{margin:0;font-size:24px;letter-spacing:-.3px}
-  .brand h1 small{font-size:12px;font-weight:500;color:#d6ebf6;margin-left:6px}
-  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:#e6f2fa}
-  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#94a3b8;vertical-align:middle}
+  .brand{display:flex;align-items:center;gap:14px;padding-top:20px;padding-bottom:20px}
+  .brand h1{margin:0;font-size:28px;line-height:34px;letter-spacing:-.3px}
+  .brand h1 small{display:inline-block;font-size:13px;line-height:20px;font-weight:500;letter-spacing:0;color:#DCEBF5;margin-left:10px}
+  .hdr-row{border-top:1px solid rgba(255,255,255,.18)}
+  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;min-height:56px;font-size:13px;color:#DCEBF5}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 0 3px;background:#94a3b8;vertical-align:middle}
   .dot.live{background:var(--gold-2);box-shadow:0 0 0 3px rgba(233,217,166,.3)}
   .dot.snap{background:#cfd4da}
   .hdr-meta b{color:#fff}
@@ -175,22 +175,20 @@
     .hrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}
     .hrow .bar{grid-column:1/-1;grid-row:2}
     .hrow .vol{grid-column:1/-1}
-    .wrap{padding:0 16px}
+    .wrap{padding-left:16px;padding-right:16px}
+    .brand h1 small{display:block;margin:2px 0 0}
     h2{font-size:21px}
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <div class="brand">
-      <div>
-        <div class="eyebrow">EU TRQ 모니터링 · 포스코인터내셔널 이스탄불지사</div>
-        <h1>EU 철강 쿼터 <small>관세할당 · TARIC</small></h1>
-      </div>
+  <div class="wrap brand">
+      <h1>EU 철강 쿼터 <small>포스코인터내셔널 이스탄불지사</small></h1>
       <a class="lang hidden" id="langBtn" href="../" lang="en" hreflang="en">English</a>
-    </div>
-    <div class="hdr-meta">
+  </div>
+  <div class="hdr-row">
+    <div class="wrap hdr-meta">
       <span><span id="modeDot" class="dot"></span><span id="modeText">연결 확인 중…</span><button class="run hidden" id="runBtn">지금 새로고침</button></span>
       <span class="qsw" id="quarterSw" role="group" aria-label="쿼터 분기"></span>
     </div>
