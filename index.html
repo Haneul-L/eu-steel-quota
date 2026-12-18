@@ -35,8 +35,8 @@
   .run:disabled{background:transparent;cursor:progress}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
-  .qsw b{min-width:170px;text-align:center;font-size:20px;line-height:32px;white-space:nowrap}
-  .qsw b small{font-size:13px;font-weight:500;color:#fff}
+  .qsw b{min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
+  .qsw b small{display:block;font-size:12px;line-height:16px;font-weight:500;color:#DCEBF5}
   .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:32px;line-height:26px;height:32px;padding:0 12px 6px;cursor:pointer}
   .qsw button:disabled{color:rgba(233,217,166,.4);cursor:default}
   .brand{display:flex;align-items:center;gap:14px;padding-top:20px;padding-bottom:20px}
@@ -1182,7 +1182,7 @@ window.QUOTA_CATALOG = {
     const all = [...quarters, state.start], at = all.indexOf(p ? past.start : state.start);
     const arrow = (q, sign, label) => `<button data-q="${q || ""}" aria-label="${label}" title="${q ? quarterLabel(q) : ""}"${q ? "" : " disabled"}>${sign}</button>`;
     $("quarterSw").innerHTML = arrow(all[at - 1], "‹", "Previous quarter")
-      + `<b aria-live="polite">${quarterLabel(all[at])} <small>${p ? "final" : "current"}</small></b>` + arrow(all[at + 1], "›", "Next quarter");
+      + `<b aria-live="polite"><small>${p ? "final" : "current"}</small>${quarterLabel(all[at])}</b>` + arrow(all[at + 1], "›", "Next quarter");
     $("pastNotice").classList.toggle("hidden", !p);
     if (p) {
       const c = past.carry;
