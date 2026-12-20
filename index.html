@@ -29,11 +29,13 @@
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
   header{background:var(--navy);color:#fff}
-  .lang{margin-left:auto;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
-  .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .run:hover{background:rgba(255,255,255,.28)}
-  .run:disabled{background:transparent;cursor:progress}
-  .lang:hover{background:rgba(255,255,255,.28)}
+  .lang{margin-left:auto;display:flex;gap:16px;font-size:13px;line-height:20px;white-space:nowrap}
+  .lang a{color:#B9D3E4;text-decoration:none}
+  .lang a:hover{color:#fff}
+  .lang b,.run{color:#fff;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+  .run{margin-left:14px;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  .run:hover{color:var(--gold-2)}
+  .run:disabled{text-decoration:none;cursor:progress}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{position:relative;min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
   .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:#DCEBF5}
@@ -50,9 +52,7 @@
   .tabs button.on{background:#fff;color:var(--wine);font-weight:800;box-shadow:0 1px 3px rgba(134,10,30,.15)}
 
   .sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-  .kicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--wine)}
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
-  .sub{color:var(--muted);font-size:13px}
   .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   select,input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
@@ -63,9 +63,6 @@
   .notice.warn{background:var(--cream);color:#7a5a12;border-left:4px solid var(--gold)}
   .notice.err{background:var(--wine-soft);color:var(--wine);border-left:4px solid var(--wine)}
 
-  .facts{margin-top:8px;color:var(--text);font-size:14px;line-height:1.7}
-  .facts span{white-space:nowrap}
-  .facts b{font-size:15px}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .fine{font-size:11.5px;color:var(--muted)}
@@ -182,7 +179,7 @@
 <header>
   <div class="wrap brand">
       <h1>EU Steel Quota <small>POSCO INTERNATIONAL Istanbul</small></h1>
-      <a class="lang hidden" id="langBtn" href="ko/" lang="ko" hreflang="ko">한국어</a>
+      <span class="lang hidden" id="langSw"><a id="langBtn" href="ko/" lang="ko" hreflang="ko">한국어</a><b>English</b></span>
   </div>
   <div>
     <div class="wrap hdr-meta">
@@ -210,10 +207,7 @@
   <section id="tab-turkiye">
     <div class="sec-head">
       <div>
-        <div class="kicker">TÜRKİYE</div>
         <h2>Quotas for Turkish-origin steel</h2>
-        <div class="sub">Per category: the Türkiye-specific quota and the backup quota Türkiye can use. Click a row to see all countries in that category.</div>
-        <div class="facts" id="trFacts"></div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="trRefresh">↻ Refresh</button>
@@ -228,23 +222,13 @@
       <button class="chip" data-f="avail" id="chipAvail">Türkiye quota still open</button>
     </div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
-    <div class="legend">
-      <span><i style="background:var(--ok)"></i>OK &lt;80%</span>
-      <span><i style="background:var(--watch)"></i>Watch 80–90%</span>
-      <span><i style="background:var(--crit)"></i>Critical 90–100%</span>
-      <span><i style="background:var(--exh)"></i>Exhausted ≥100%</span>
-      <span class="nowonly">Light part of bar = Awaiting (pending requests)</span>
-    </div>
   </section>
 
   <!-- By country -->
   <section id="tab-country" class="hidden">
     <div class="sec-head">
       <div>
-        <div class="kicker" id="ctryKicker">COUNTRY</div>
         <h2 id="ctryTitle"></h2>
-        <div class="sub" id="ctrySub"></div>
-        <div class="facts" id="ctryFacts"></div>
       </div>
       <div class="controls">
         <select id="countrySel" aria-label="Select country"></select>
@@ -256,7 +240,6 @@
     <div class="card">
       <div class="card-h">
         <h3>Quota utilisation</h3>
-        <span class="fine" id="utilNote"></span>
       </div>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>Below 80%</span>
@@ -266,14 +249,12 @@
         <span class="nowonly"><i style="background:color-mix(in srgb, var(--ok) 45%, #fff)"></i>Lighter part: awaiting allocation</span>
         <span><i style="background:var(--quota)"></i>Original quota</span>
         <span><i style="background:var(--carried)"></i>Carried over</span>
-        <span>Click a row to jump to its card</span>
       </div>
       <div id="ctryChart" style="margin-top:12px"></div>
     </div>
 
     <div class="grid-h">
       <h3>Order details</h3>
-      <span class="fine">Volumes in tonnes (t)</span>
     </div>
     <div class="cards" id="ctryCards"></div>
   </section>
@@ -300,9 +281,7 @@
   <section id="tab-all" class="hidden">
     <div class="sec-head">
       <div>
-        <div class="kicker">ALL ORDERS</div>
         <h2>Search all quota orders</h2>
-        <div class="sub">Search by country, order number or product, then filter by status.</div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="allRefresh">↻ Refresh all</button>
@@ -321,13 +300,12 @@
         <option value="Exhausted">Exhausted</option>
       </select>
     </div>
-    <div class="facts" id="allFacts" style="margin:12px 0"></div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
   <!-- Guide -->
   <section id="tab-help" class="hidden">
-    <div class="sec-head"><div><div class="kicker">GUIDE</div><h2>How to read this dashboard</h2></div></div>
+    <div class="sec-head"><div><h2>How to read this dashboard</h2></div></div>
     <div class="help" style="margin-top:14px">
       <div class="card">
         <h4>Key figures</h4>
@@ -372,7 +350,7 @@
         <h4>By Country view</h4>
         <ul>
           <li>For each category, the selected country's own quota is shown.</li>
-          <li>If the country has no own quota in a category, the residual quota is shown instead (gold label): <b>FTA Quota – Other countries</b> for Türkiye and Korea, <b>Other countries</b> for all others.</li>
+          <li>If the country has no own quota in a category, the residual quota is shown instead: <b>FTA Quota – Other countries</b> for Türkiye and Korea, <b>Other countries</b> for all others.</li>
           <li>Which residual quota applies depends on the country and origin rules — check the TARIC page.</li>
         </ul>
       </div>
@@ -964,23 +942,6 @@ window.QUOTA_CATALOG = {
     return `<span class="badge s-${c.status}">${isPast() ? PAST_LABEL[c.status] : c.status}</span>${err}`;
   }
   // key numbers as one line of text: [label, number] pairs
-  const facts = (pairs) => pairs.map(([label, n]) => `<span>${label} <b>${n}</b></span>`).join(" · ");
-  function statusFacts(list) {
-    const cs = list.map(calc), count = (...st) => cs.filter((c) => st.includes(c.status)).length;
-    return facts([
-      [isPast() ? "Used below 80%" : "OK (below 80%)", count("OK")],
-      [isPast() ? "Used 80–100%" : "Watch / Critical (80–100%)", count("Watch", "Critical")],
-      ["Exhausted", count("Exhausted")],
-    ]);
-  }
-  function metaLine(list) {
-    if (isPast()) return `Final result ${quarterLabel(past.start)} · checked on TARIC ${fmtTime(past.updatedAt)}`;
-    const src = list[state.web ? "every" : "some"]((o) => o.source === "live") ? "Live TARIC" : "Snapshot";
-    const upd = list.map((o) => o.taricUpdated).filter(Boolean).sort().pop();
-    const ck = state.check;
-    const chk = ck && src !== "Live TARIC" ? ` · second reading ${ck.matched} of ${ck.checked} matched${ck.corrected.length ? `, ${ck.corrected.length} corrected` : ""}` : "";
-    return `${src} · data as of ${fmtTime(state.web ? viewTime() : dataAsOf(list))} · last TARIC update ${fmtDate(upd)}${chk}`;
-  }
 
   // ---------- Türkiye overview ----------
   function trCell(o, sep) {
@@ -993,17 +954,7 @@ window.QUOTA_CATALOG = {
   }
   function renderTurkiye() {
     const rows = cats.map(([c]) => ({ c, own: trOwn(c), bk: trBackup(c) }));
-    const owns = rows.map((r) => r.own).filter(Boolean);
-    const cs = owns.map(calc);
-    const left = owns.reduce((s, o) => s + Math.max(o.balance - o.awaiting, 0), 0);
-    const count = (...st) => cs.filter((c) => st.includes(c.status)).length;
-    $("trFacts").innerHTML = facts([
-      ["Categories with a Türkiye quota", `${owns.length} / ${rows.length}`],
-      ["Exhausted", count("Exhausted")],
-      ["Used 80–100%", count("Watch", "Critical")],
-      [isPast() ? "Türkiye volume left unused" : "Türkiye balance left (minus awaiting)", nf(left) + " t"],
-    ]);
-    if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = metaLine(rows.flatMap((r) => [r.own, r.bk]).filter(Boolean));
+    if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = "";
 
     const f = state.trFilter;
     const shown = rows.filter((r) => {
@@ -1029,13 +980,8 @@ window.QUOTA_CATALOG = {
   function renderCountry() {
     const c = state.country;
     const picks = pickOrders(c);
-    const own = picks.filter((p) => !p.alt).length;
-    const fbName = c === "Korea" || c === TR ? "FTA – Other countries" : "Other countries";
-    $("ctryKicker").textContent = `${originName(c).toUpperCase()} / ${fbName.toUpperCase()}`;
     $("ctryTitle").textContent = `Quotas for ${originName(c)}`;
-    $("ctrySub").textContent = `${own} own quotas · ${picks.length - own} categories without own quota show ${fbName}`;
-    if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = metaLine(picks.map((p) => p.o));
-    $("ctryFacts").innerHTML = statusFacts(picks.map((p) => p.o));
+    if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = "";
 
     const W = 100 / 110;      // the quota takes 100/110 of the width, so use above 100% stays visible
     $("ctryChart").innerHTML = picks.map(({ o, alt }) => {
@@ -1159,8 +1105,7 @@ window.QUOTA_CATALOG = {
       }
       return true;
     });
-    if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = metaLine(Object.values(data)) + ` · showing ${list.length} of ${Object.keys(data).length}`;
-    $("allFacts").innerHTML = statusFacts(list);
+    if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = "";
     $("allTable").innerHTML = tableHtml(list, state.allSort, true);
   }
 
@@ -1183,7 +1128,6 @@ window.QUOTA_CATALOG = {
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
     $("runBtn").classList.toggle("hidden", p || !state.web);
     $("chipAvail").textContent = p ? "Türkiye quota not used up" : "Türkiye quota still open";
-    $("utilNote").textContent = p ? "Utilisation = Used ÷ Quota" : "Utilisation = (Used + Awaiting) ÷ Quota";
   }
 
   function render(keepNotice) {
@@ -1375,7 +1319,7 @@ window.QUOTA_CATALOG = {
     render();
     showMode();
     showGlobalWarnings();
-    $("langBtn").classList.toggle("hidden", !state.published);
+    $("langSw").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
     if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
     autoRead();

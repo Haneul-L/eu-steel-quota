@@ -29,11 +29,13 @@
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
   header{background:var(--navy);color:#fff}
-  .lang{margin-left:auto;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
-  .run{margin-left:10px;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .run:hover{background:rgba(255,255,255,.28)}
-  .run:disabled{background:transparent;cursor:progress}
-  .lang:hover{background:rgba(255,255,255,.28)}
+  .lang{margin-left:auto;display:flex;gap:16px;font-size:13px;line-height:20px;white-space:nowrap}
+  .lang a{color:#B9D3E4;text-decoration:none}
+  .lang a:hover{color:#fff}
+  .lang b,.run{color:#fff;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+  .run{margin-left:14px;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  .run:hover{color:var(--gold-2)}
+  .run:disabled{text-decoration:none;cursor:progress}
   .qsw{display:inline-flex;align-items:center}
   .qsw b{position:relative;min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
   .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:#DCEBF5}
@@ -50,9 +52,7 @@
   .tabs button.on{background:#fff;color:var(--wine);font-weight:800;box-shadow:0 1px 3px rgba(134,10,30,.15)}
 
   .sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-  .kicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--wine)}
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
-  .sub{color:var(--muted);font-size:13px}
   .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   select,input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
@@ -63,9 +63,6 @@
   .notice.warn{background:var(--cream);color:#7a5a12;border-left:4px solid var(--gold)}
   .notice.err{background:var(--wine-soft);color:var(--wine);border-left:4px solid var(--wine)}
 
-  .facts{margin-top:8px;color:var(--text);font-size:14px;line-height:1.7}
-  .facts span{white-space:nowrap}
-  .facts b{font-size:15px}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .fine{font-size:11.5px;color:var(--muted)}
@@ -182,7 +179,7 @@
 <header>
   <div class="wrap brand">
       <h1>EU 철강 쿼터 <small>포스코인터내셔널 이스탄불지사</small></h1>
-      <a class="lang hidden" id="langBtn" href="../" lang="en" hreflang="en">English</a>
+      <span class="lang hidden" id="langSw"><b>한국어</b><a id="langBtn" href="../" lang="en" hreflang="en">English</a></span>
   </div>
   <div>
     <div class="wrap hdr-meta">
@@ -210,10 +207,7 @@
   <section id="tab-turkiye">
     <div class="sec-head">
       <div>
-        <div class="kicker">튀르키예</div>
         <h2>튀르키예산 철강 쿼터</h2>
-        <div class="sub">품목별로 튀르키예 전용 쿼터와 튀르키예가 쓸 수 있는 예비 쿼터를 보여줍니다. 행을 누르면 그 품목의 모든 국가를 볼 수 있습니다.</div>
-        <div class="facts" id="trFacts"></div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="trRefresh">↻ 새로고침</button>
@@ -228,23 +222,13 @@
       <button class="chip" data-f="avail" id="chipAvail">튀르키예 쿼터 남음</button>
     </div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
-    <div class="legend">
-      <span><i style="background:var(--ok)"></i>여유 80% 미만</span>
-      <span><i style="background:var(--watch)"></i>주의 80~90%</span>
-      <span><i style="background:var(--crit)"></i>임박 90~100%</span>
-      <span><i style="background:var(--exh)"></i>소진 100% 이상</span>
-      <span class="nowonly">막대의 연한 부분 = 배정 대기</span>
-    </div>
   </section>
 
   <!-- By country -->
   <section id="tab-country" class="hidden">
     <div class="sec-head">
       <div>
-        <div class="kicker" id="ctryKicker">국가</div>
         <h2 id="ctryTitle"></h2>
-        <div class="sub" id="ctrySub"></div>
-        <div class="facts" id="ctryFacts"></div>
       </div>
       <div class="controls">
         <select id="countrySel" aria-label="국가 선택"></select>
@@ -256,7 +240,6 @@
     <div class="card">
       <div class="card-h">
         <h3>쿼터 소진율</h3>
-        <span class="fine" id="utilNote"></span>
       </div>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>80% 미만</span>
@@ -266,14 +249,12 @@
         <span class="nowonly"><i style="background:color-mix(in srgb, var(--ok) 45%, #fff)"></i>옅은 부분: 배정 대기</span>
         <span><i style="background:var(--quota)"></i>원래 쿼터</span>
         <span><i style="background:var(--carried)"></i>이월된 물량</span>
-        <span>줄을 누르면 상세 카드로 이동</span>
       </div>
       <div id="ctryChart" style="margin-top:12px"></div>
     </div>
 
     <div class="grid-h">
       <h3>쿼터 상세</h3>
-      <span class="fine">수량 단위: 톤(t)</span>
     </div>
     <div class="cards" id="ctryCards"></div>
   </section>
@@ -300,9 +281,7 @@
   <section id="tab-all" class="hidden">
     <div class="sec-head">
       <div>
-        <div class="kicker">전체 쿼터</div>
         <h2>전체 쿼터 검색</h2>
-        <div class="sub">국가, 쿼터 번호, 품목으로 찾고 상태로 거를 수 있습니다.</div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="allRefresh">↻ 전체 새로고침</button>
@@ -321,13 +300,12 @@
         <option value="Exhausted">소진</option>
       </select>
     </div>
-    <div class="facts" id="allFacts" style="margin:12px 0"></div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
   <!-- Guide -->
   <section id="tab-help" class="hidden">
-    <div class="sec-head"><div><div class="kicker">안내</div><h2>화면 보는 방법</h2></div></div>
+    <div class="sec-head"><div><h2>화면 보는 방법</h2></div></div>
     <div class="help" style="margin-top:14px">
       <div class="card">
         <h4>숫자의 뜻</h4>
@@ -372,7 +350,7 @@
         <h4>국가별 화면</h4>
         <ul>
           <li>품목마다 고른 국가의 전용 쿼터를 보여줍니다.</li>
-          <li>전용 쿼터가 없는 품목은 잔여 쿼터를 금색 글자로 보여줍니다. 튀르키예와 한국은 <b>FTA 쿼터 – 기타 국가</b>, 그 외 국가는 <b>기타 국가</b> 쿼터입니다.</li>
+          <li>전용 쿼터가 없는 품목은 잔여 쿼터를 보여줍니다. 튀르키예와 한국은 <b>FTA 쿼터 – 기타 국가</b>, 그 외 국가는 <b>기타 국가</b> 쿼터입니다.</li>
           <li>어떤 잔여 쿼터가 적용되는지는 국가와 원산지 기준에 따라 다르니 TARIC에서 확인하세요.</li>
         </ul>
       </div>
@@ -965,23 +943,6 @@ window.QUOTA_CATALOG = {
     return `<span class="badge s-${c.status}">${isPast() ? PAST_LABEL[c.status] : { OK: "여유", Watch: "주의", Critical: "임박", Exhausted: "소진" }[c.status]}</span>${err}`;
   }
   // key numbers as one line of text: [label, number] pairs
-  const facts = (pairs) => pairs.map(([label, n]) => `<span>${label} <b>${n}</b></span>`).join(" · ");
-  function statusFacts(list) {
-    const cs = list.map(calc), count = (...st) => cs.filter((c) => st.includes(c.status)).length;
-    return facts([
-      [isPast() ? "80% 미만 사용" : "여유 (80% 미만)", count("OK")],
-      [isPast() ? "80~100% 사용" : "주의·임박 (80~100%)", count("Watch", "Critical")],
-      ["소진", count("Exhausted")],
-    ]);
-  }
-  function metaLine(list) {
-    if (isPast()) return `${quarterLabel(past.start)} 최종 결과 · TARIC 확인 ${fmtTime(past.updatedAt)}`;
-    const src = list[state.web ? "every" : "some"]((o) => o.source === "live") ? "실시간 TARIC" : "저장된 값";
-    const upd = list.map((o) => o.taricUpdated).filter(Boolean).sort().pop();
-    const ck = state.check;
-    const chk = ck && src !== "실시간 TARIC" ? ` · 재확인 ${ck.checked}건 중 ${ck.matched}건 일치${ck.corrected.length ? `, ${ck.corrected.length}건 수정` : ""}` : "";
-    return `${src} · ${fmtTime(state.web ? viewTime() : dataAsOf(list))} 기준 · TARIC 갱신일 ${fmtDate(upd)}${chk}`;
-  }
 
   // ---------- Türkiye overview ----------
   function trCell(o, sep) {
@@ -994,17 +955,7 @@ window.QUOTA_CATALOG = {
   }
   function renderTurkiye() {
     const rows = cats.map(([c]) => ({ c, own: trOwn(c), bk: trBackup(c) }));
-    const owns = rows.map((r) => r.own).filter(Boolean);
-    const cs = owns.map(calc);
-    const left = owns.reduce((s, o) => s + Math.max(o.balance - o.awaiting, 0), 0);
-    const count = (...st) => cs.filter((c) => st.includes(c.status)).length;
-    $("trFacts").innerHTML = facts([
-      ["튀르키예 쿼터가 있는 품목", `${owns.length} / ${rows.length}`],
-      ["소진", count("Exhausted")],
-      ["80~100% 사용", count("Watch", "Critical")],
-      [isPast() ? "튀르키예가 안 쓴 물량" : "튀르키예 잔량 (배정 대기 제외)", nf(left) + " t"],
-    ]);
-    if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = metaLine(rows.flatMap((r) => [r.own, r.bk]).filter(Boolean));
+    if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = "";
 
     const f = state.trFilter;
     const shown = rows.filter((r) => {
@@ -1030,13 +981,8 @@ window.QUOTA_CATALOG = {
   function renderCountry() {
     const c = state.country;
     const picks = pickOrders(c);
-    const own = picks.filter((p) => !p.alt).length;
-    const fbName = c === "Korea" || c === TR ? "FTA – 기타 국가" : "기타 국가";
-    $("ctryKicker").textContent = `${originName(c).toUpperCase()} / ${fbName.toUpperCase()}`;
     $("ctryTitle").textContent = `${originName(c)} 쿼터`;
-    $("ctrySub").textContent = `전용 쿼터 ${own}개 · 전용 쿼터가 없는 품목 ${picks.length - own}개는 ${fbName} 쿼터로 표시`;
-    if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = metaLine(picks.map((p) => p.o));
-    $("ctryFacts").innerHTML = statusFacts(picks.map((p) => p.o));
+    if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = "";
 
     const W = 100 / 110;      // the quota takes 100/110 of the width, so use above 100% stays visible
     $("ctryChart").innerHTML = picks.map(({ o, alt }) => {
@@ -1160,8 +1106,7 @@ window.QUOTA_CATALOG = {
       }
       return true;
     });
-    if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = metaLine(Object.values(data)) + ` · ${Object.keys(data).length}건 중 ${list.length}건 표시`;
-    $("allFacts").innerHTML = statusFacts(list);
+    if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = "";
     $("allTable").innerHTML = tableHtml(list, state.allSort, true);
   }
 
@@ -1184,7 +1129,6 @@ window.QUOTA_CATALOG = {
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
     $("runBtn").classList.toggle("hidden", p || !state.web);
     $("chipAvail").textContent = p ? "튀르키예 쿼터 안 쓰고 남음" : "튀르키예 쿼터 남음";
-    $("utilNote").textContent = p ? "소진율 = 사용 ÷ 쿼터" : "소진율 = (사용 + 배정 대기) ÷ 쿼터";
   }
 
   function render(keepNotice) {
@@ -1376,7 +1320,7 @@ window.QUOTA_CATALOG = {
     render();
     showMode();
     showGlobalWarnings();
-    $("langBtn").classList.toggle("hidden", !state.published);
+    $("langSw").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
     if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
     autoRead();
