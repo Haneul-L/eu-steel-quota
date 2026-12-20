@@ -36,22 +36,22 @@
   .run{margin-left:14px;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{color:var(--gold-2)}
   .run:disabled{text-decoration:none;cursor:progress}
-  .qsw{display:inline-flex;align-items:center}
+  .qsw{display:inline-flex;align-items:center;margin:0 -12px 0 auto;color:var(--navy)}
   .qsw b{position:relative;min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
-  .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:#DCEBF5}
-  .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:32px;line-height:24px;height:32px;padding:0 12px 7px;cursor:pointer}
-  .qsw button:disabled{color:rgba(233,217,166,.4);cursor:default}
+  .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:var(--muted)}
+  .qsw button{border:0;background:transparent;color:var(--gold);font:inherit;font-size:32px;line-height:24px;height:32px;padding:0 12px 7px;cursor:pointer}
+  .qsw button:disabled{opacity:.35;cursor:default}
   .brand{display:flex;align-items:center;gap:14px;padding-top:22px;padding-bottom:0}
   .brand h1{margin:0;font-size:28px;line-height:34px;letter-spacing:-.3px}
   .brand h1 small{display:inline-block;font-size:13px;line-height:20px;font-weight:500;letter-spacing:0;color:#DCEBF5;margin-left:10px}
-  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:24px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
+  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
   .hdr-meta b{color:#fff}
 
   .tabs{display:flex;gap:4px;background:#E4E6EA;padding:4px;border-radius:12px;margin:20px 0 22px;overflow-x:auto}
   .tabs button{flex:1;min-width:120px;border:0;background:transparent;padding:10px 12px;border-radius:9px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
   .tabs button.on{background:#fff;color:var(--wine);font-weight:800;box-shadow:0 1px 3px rgba(134,10,30,.15)}
 
-  .sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .sec-head{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
   .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -170,7 +170,7 @@
     .hrow .vol{grid-column:1/-1}
     .wrap{padding-left:16px;padding-right:16px}
     .brand h1 small{display:block;margin:2px 0 0}
-    .qsw{margin-top:12px}
+    .qsw{margin:14px 0 0 -12px}
     h2{font-size:21px}
   }
 </style>
@@ -184,7 +184,6 @@
   <div>
     <div class="wrap hdr-meta">
       <span><span id="modeText">Checking connection…</span><button class="run hidden" id="runBtn">Refresh now</button></span>
-      <span class="qsw" id="quarterSw" role="group" aria-label="Quota quarter"></span>
     </div>
   </div>
 </header>
@@ -213,6 +212,7 @@
         <button class="btn liveonly" id="trRefresh">↻ Refresh</button>
         <a class="btn ghost liveonly" id="exportBtn" href="/api/export_en">⬇ Shareable file</a>
       </div>
+      <span class="qsw" id="quarterSw" role="group" aria-label="Quota quarter"></span>
     </div>
     <div class="meta" id="trMeta"></div>
     <div class="chips" id="trChips">
@@ -1134,6 +1134,8 @@ window.QUOTA_CATALOG = {
     renderQuarter();
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
     ["turkiye", "country", "category", "all", "help"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
+    const head = document.querySelector(`#tab-${state.tab} .sec-head`);
+    if (state.tab !== "help" && !head.contains($("quarterSw"))) head.append($("quarterSw"));   // the quarter sits on the title line of the open tab
     if (state.tab === "turkiye") renderTurkiye();
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
