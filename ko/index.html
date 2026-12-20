@@ -35,18 +35,14 @@
   .run:disabled{background:transparent;cursor:progress}
   .lang:hover{background:rgba(255,255,255,.28)}
   .qsw{display:inline-flex;align-items:center}
-  .qsw b{min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
-  .qsw b small{display:block;font-size:12px;line-height:16px;font-weight:500;color:#DCEBF5}
-  .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:32px;line-height:26px;height:32px;padding:0 12px 6px;cursor:pointer}
+  .qsw b{position:relative;min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
+  .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:#DCEBF5}
+  .qsw button{border:0;background:transparent;color:var(--gold-2);font:inherit;font-size:32px;line-height:24px;height:32px;padding:0 12px 7px;cursor:pointer}
   .qsw button:disabled{color:rgba(233,217,166,.4);cursor:default}
-  .brand{display:flex;align-items:center;gap:14px;padding-top:20px;padding-bottom:20px}
+  .brand{display:flex;align-items:center;gap:14px;padding-top:22px;padding-bottom:0}
   .brand h1{margin:0;font-size:28px;line-height:34px;letter-spacing:-.3px}
   .brand h1 small{display:inline-block;font-size:13px;line-height:20px;font-weight:500;letter-spacing:0;color:#DCEBF5;margin-left:10px}
-  .hdr-row{border-top:1px solid rgba(255,255,255,.18)}
-  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;min-height:56px;font-size:13px;color:#DCEBF5}
-  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 0 3px;background:#94a3b8;vertical-align:middle}
-  .dot.live{background:var(--gold-2);box-shadow:0 0 0 3px rgba(233,217,166,.3)}
-  .dot.snap{background:#cfd4da}
+  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:24px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
   .hdr-meta b{color:#fff}
 
   .tabs{display:flex;gap:4px;background:#E4E6EA;padding:4px;border-radius:12px;margin:20px 0 22px;overflow-x:auto}
@@ -177,6 +173,7 @@
     .hrow .vol{grid-column:1/-1}
     .wrap{padding-left:16px;padding-right:16px}
     .brand h1 small{display:block;margin:2px 0 0}
+    .qsw{margin-top:12px}
     h2{font-size:21px}
   }
 </style>
@@ -187,9 +184,9 @@
       <h1>EU 철강 쿼터 <small>포스코인터내셔널 이스탄불지사</small></h1>
       <a class="lang hidden" id="langBtn" href="../" lang="en" hreflang="en">English</a>
   </div>
-  <div class="hdr-row">
+  <div>
     <div class="wrap hdr-meta">
-      <span><span id="modeDot" class="dot"></span><span id="modeText">연결 확인 중…</span><button class="run hidden" id="runBtn">지금 새로고침</button></span>
+      <span><span id="modeText">연결 확인 중…</span><button class="run hidden" id="runBtn">지금 새로고침</button></span>
       <span class="qsw" id="quarterSw" role="group" aria-label="쿼터 분기"></span>
     </div>
   </div>
@@ -1360,7 +1357,6 @@ window.QUOTA_CATALOG = {
 
   function showMode() {
     const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
-    $("modeDot").className = "dot " + (state.live || state.published ? "live" : "snap");
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>실시간</b> · TARIC 연결됨"
       : state.published ? `<b>마지막 새로고침 ${fmtTime(at)}</b> (이스탄불 시간) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
