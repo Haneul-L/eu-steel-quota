@@ -272,7 +272,6 @@
         <span>Click a row to jump to its card</span>
       </div>
       <div id="ctryChart" style="margin-top:12px"></div>
-      <div class="scale-note">Vertical axis 0–125% · bars above 125% are cut off · <span style="color:var(--gold);font-weight:700">gold label</span> = no own quota, residual quota shown instead</div>
     </div>
 
     <div class="grid-h">
@@ -286,10 +285,7 @@
   <section id="tab-category" class="hidden">
     <div class="sec-head">
       <div>
-        <div class="kicker" id="catKicker">CATEGORY</div>
         <h2 id="catTitle"></h2>
-        <div class="sub" id="catSub"></div>
-        <div class="facts" id="catFacts"></div>
       </div>
       <div class="controls">
         <button class="btn liveonly" id="catRefresh">↻ Refresh</button>
@@ -299,9 +295,6 @@
       <span>Select category</span>
       <select id="catSel" aria-label="Select category"></select>
     </label>
-    <div class="legend">
-      <span><i style="background:var(--tr)"></i>Türkiye quota · other quota usable by Türkiye</span>
-    </div>
     <div class="meta" id="catMeta"></div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
@@ -1145,16 +1138,13 @@ window.QUOTA_CATALOG = {
   function renderCategory() {
     const c = state.category, ci = catInfo[c];
     const list = Object.values(data).filter((o) => o.cat === c);
-    $("catKicker").textContent = `CATEGORY ${c}`;
     $("catTitle").textContent = `${c} · ${ci.en}`;
-    $("catSub").textContent = `${list.length} origins · sorted by utilisation (click a column header to sort)`;
     $("catSel").innerHTML = cats.map(([code, en]) => {
       const n = Object.values(data).filter((o) => o.cat === code && calc(o).util >= 80).length;
       return `<option value="${code}">${code} · ${esc(en)}${n ? `  (⚠ ${n} at 80%+)` : ""}</option>`;
     }).join("");
     $("catSel").value = c;
-    if (!state.loading && !$("catMeta").querySelector(".notice")) $("catMeta").textContent = metaLine(list);
-    $("catFacts").innerHTML = statusFacts(list);
+    if (!state.loading && !$("catMeta").querySelector(".notice")) $("catMeta").textContent = "";      // only messages are shown here
     $("catTable").innerHTML = tableHtml(list, state.sort, false);
   }
 
