@@ -33,7 +33,7 @@
   .lang a{color:#B9D3E4;text-decoration:none}
   .lang a:hover{color:#fff}
   .lang b,.run{color:#fff;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
-  .run{margin-left:auto;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  .run{margin-right:16px;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{color:var(--gold-2)}
   .run:disabled{text-decoration:none;cursor:progress}
   .qsw{display:inline-flex;align-items:center;margin:0 -12px 0 auto;color:var(--navy)}
@@ -44,7 +44,7 @@
   .brand{display:flex;align-items:center;gap:14px;padding-top:22px;padding-bottom:0}
   .brand h1{margin:0;font-size:28px;line-height:34px;letter-spacing:-.3px}
   .brand h1 small{display:inline-block;font-size:13px;line-height:20px;font-weight:500;letter-spacing:0;color:#DCEBF5;margin-left:10px}
-  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
+  .hdr-meta{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
   .hdr-meta b{color:#fff}
 
   .tabs{display:flex;gap:4px;background:#E4E6EA;padding:4px;border-radius:12px;margin:20px 0 22px;overflow-x:auto}
@@ -183,7 +183,7 @@
   </div>
   <div>
     <div class="wrap hdr-meta">
-      <span id="modeText">Checking connection…</span><button class="run hidden" id="runBtn">Refresh now</button>
+      <button class="run hidden" id="runBtn">Refresh</button><span id="modeText">Checking connection…</span>
     </div>
   </div>
 </header>
@@ -358,7 +358,7 @@
         <h4>Data source &amp; freshness</h4>
         <ul>
           <li>Values come from the public EU TARIC quota pages. Click any order number to open the official page.</li>
-          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website reads TARIC live for the tab you open and when you press "Refresh now"; the header shows the time for that tab. In "All Orders" press the button to read everything (about 20 seconds). If TARIC cannot be reached, the last saved figures are shown. A downloaded file is a snapshot and does not update by itself.</li>
+          <li>The header shows the actual time the data was last refreshed from TARIC (all times are Istanbul time). The website reads TARIC live for the tab you open and when you press "Refresh"; the header shows the time for that tab. In "All Orders" press the button to read everything (about 20 seconds). If TARIC cannot be reached, the last saved figures are shown. A downloaded file is a snapshot and does not update by itself.</li>
           <li>Order list and base volumes: Regulation (EU) 2026/1457, Annex I (valid 1 Jul – 31 Dec 2026). New allocations are due from January 2027, and this list must then be updated.</li>
         </ul>
       </div>
@@ -1203,7 +1203,7 @@ window.QUOTA_CATALOG = {
       runSay(done ? `Only ${done} of ${all.length} orders were refreshed. The rest keep their previous figures. Please try again in a few minutes.`
         : "TARIC cannot be read live right now. The figures below are from the last refresh. Please try again in a few minutes.");
     }
-    reading = false; btn.disabled = false; btn.textContent = "Refresh now";
+    reading = false; btn.disabled = false; btn.textContent = "Refresh";
     render(); showGlobalWarnings();
     if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }

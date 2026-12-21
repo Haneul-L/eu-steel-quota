@@ -33,7 +33,7 @@
   .lang a{color:#B9D3E4;text-decoration:none}
   .lang a:hover{color:#fff}
   .lang b,.run{color:#fff;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
-  .run{margin-left:auto;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  .run{margin-right:16px;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{color:var(--gold-2)}
   .run:disabled{text-decoration:none;cursor:progress}
   .qsw{display:inline-flex;align-items:center;margin:0 -12px 0 auto;color:var(--navy)}
@@ -44,7 +44,7 @@
   .brand{display:flex;align-items:center;gap:14px;padding-top:22px;padding-bottom:0}
   .brand h1{margin:0;font-size:28px;line-height:34px;letter-spacing:-.3px}
   .brand h1 small{display:inline-block;font-size:13px;line-height:20px;font-weight:500;letter-spacing:0;color:#DCEBF5;margin-left:10px}
-  .hdr-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
+  .hdr-meta{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:22px;font-size:13px;color:#DCEBF5}
   .hdr-meta b{color:#fff}
 
   .tabs{display:flex;gap:4px;background:#E4E6EA;padding:4px;border-radius:12px;margin:20px 0 22px;overflow-x:auto}
@@ -183,7 +183,7 @@
   </div>
   <div>
     <div class="wrap hdr-meta">
-      <span id="modeText">연결 확인 중…</span><button class="run hidden" id="runBtn">지금 새로고침</button>
+      <button class="run hidden" id="runBtn">새로고침</button><span id="modeText">연결 확인 중…</span>
     </div>
   </div>
 </header>
@@ -358,7 +358,7 @@
         <h4>자료 출처와 갱신</h4>
         <ul>
           <li>EU TARIC의 공개 쿼터 페이지 자료입니다. 쿼터 번호를 누르면 공식 페이지가 열립니다.</li>
-          <li>화면 위쪽에 TARIC에서 마지막으로 새로 받은 실제 시각이 나옵니다(모두 이스탄불 시각). 탭을 열거나 "지금 새로고침"을 누르면 그 탭의 쿼터를 TARIC에서 바로 조회하고, 시각도 그 탭 기준으로 나옵니다. "전체 쿼터" 탭은 단추를 눌러야 전부 조회합니다(20초쯤). TARIC에 연결되지 않으면 마지막으로 저장된 값을 보여줍니다. 내려받은 파일은 그 시점의 사본이라 저절로 바뀌지 않습니다.</li>
+          <li>화면 위쪽에 TARIC에서 마지막으로 새로 받은 실제 시각이 나옵니다(모두 이스탄불 시각). 탭을 열거나 "새로고침"을 누르면 그 탭의 쿼터를 TARIC에서 바로 조회하고, 시각도 그 탭 기준으로 나옵니다. "전체 쿼터" 탭은 단추를 눌러야 전부 조회합니다(20초쯤). TARIC에 연결되지 않으면 마지막으로 저장된 값을 보여줍니다. 내려받은 파일은 그 시점의 사본이라 저절로 바뀌지 않습니다.</li>
           <li>쿼터 목록과 기준 물량: 규정 (EU) 2026/1457 부속서 I (2026년 7월 1일 ~ 12월 31일). 2027년 1월부터는 새 배정이 필요하며, 그때 이 목록도 바꿔야 합니다.</li>
         </ul>
       </div>
@@ -1204,7 +1204,7 @@ window.QUOTA_CATALOG = {
       runSay(done ? `${all.length}건 중 ${done}건만 새로 읽었습니다. 나머지는 이전 값입니다. 몇 분 뒤 다시 눌러 주세요.`
         : "지금은 TARIC을 바로 읽을 수 없습니다. 아래 숫자는 마지막으로 저장된 값입니다. 몇 분 뒤 다시 눌러 주세요.");
     }
-    reading = false; btn.disabled = false; btn.textContent = "지금 새로고침";
+    reading = false; btn.disabled = false; btn.textContent = "새로고침";
     render(); showGlobalWarnings();
     if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }
