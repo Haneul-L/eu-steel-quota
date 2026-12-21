@@ -1305,7 +1305,7 @@ window.QUOTA_CATALOG = {
     const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>Live</b> · connected to TARIC"
-      : state.published ? `<b>Last refreshed ${fmtTime(at)}</b> (Istanbul time) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
+      : state.published ? `<b>${fmtTime(at)}</b> (IST) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
       : `<b>Data as of ${asOf}</b> · snapshot file`;
   }
 

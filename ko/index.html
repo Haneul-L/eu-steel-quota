@@ -1306,7 +1306,7 @@ window.QUOTA_CATALOG = {
     const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>실시간</b> · TARIC 연결됨"
-      : state.published ? `<b>마지막 새로고침 ${fmtTime(at)}</b> (이스탄불 시간) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
+      : state.published ? `<b>${fmtTime(at)}</b> (IST) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
       : `<b>${asOf} 기준</b> · 저장된 값`;
   }
 
