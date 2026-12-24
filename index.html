@@ -1000,7 +1000,7 @@ window.QUOTA_CATALOG = {
       const awP = Math.min(o.awaiting / o.quota * 100 || 0, 110 - usedP / W) * W;
       const ownP = (o.quota > 0 ? 100 - (o.carriedIn || 0) / o.quota * 100 : 100) * W;
       const col = `var(--${statusVar[k.status]})`;
-      return `<div class="hrow" data-order="${o.orderNo}" title="${esc(originName(o.origin))} ${o.orderNo}&#10;Used ${nf(k.used)} t · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`} t&#10;Quota ${nf(o.quota)} t${quotaParts(o) ? ` (${quotaParts(o)})` : ""}">
+      return `<div class="hrow" data-order="${o.orderNo}" title="${esc(originName(o.origin))} ${o.orderNo}&#10;Used ${nf(k.used)} · ${isPast() ? `Unused ${nf(o.balance)}` : `Awaiting ${nf(o.awaiting)}`}&#10;Quota ${nf(o.quota)}${quotaParts(o) ? ` (${quotaParts(o)})` : ""}">
         <div class="lab">Cat. ${o.cat}<em>${esc(alt ? shortOrigin(o.origin).replace("FTA – Other countries", "FTA-Other") : originName(o.origin))} · ${o.orderNo}</em></div>
         <div class="bar">
           <i style="left:0;width:${ownP}%;background:var(--quota)"></i><i style="left:${ownP}%;width:${100 * W - ownP}%;background:var(--carried)"></i>
