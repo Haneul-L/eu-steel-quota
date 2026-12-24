@@ -242,9 +242,9 @@
     <div class="bar-row">
     <div class="chips" id="trChips">
       <button class="chip on" data-f="all">전체 품목</button>
-      <button class="chip" data-f="own">튀르키예 쿼터 있음</button>
-      <button class="chip" data-f="alert">튀르키예 쿼터 80% 이상</button>
-      <button class="chip" data-f="avail" id="chipAvail">튀르키예 쿼터 남음</button>
+      <button class="chip" data-f="own">튀. 쿼터 배정 아이템</button>
+      <button class="chip" data-f="alert">튀. 쿼터 80% 이상</button>
+      <button class="chip" data-f="avail" id="chipAvail">튀. 쿼터 잔량 보유</button>
     </div>
     <span class="cyslot"><span class="unit">단위: 톤</span><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">이월 반영 전</button><button data-c="1">이월 반영</button></span></span>
     </div>
@@ -1167,7 +1167,7 @@ window.QUOTA_CATALOG = {
     document.querySelectorAll(".nowonly").forEach((el) => el.classList.toggle("hidden", p));
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
     $("runBtn").classList.toggle("hidden", p || cmp || !state.web);
-    $("chipAvail").textContent = p ? "튀르키예 쿼터 안 쓰고 남음" : "튀르키예 쿼터 남음";
+    $("chipAvail").textContent = p ? "튀. 쿼터 잔량 보유" : "튀. 쿼터 잔량 보유";
   }
 
   function render(keepNotice) {
