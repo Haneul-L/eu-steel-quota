@@ -219,7 +219,7 @@
     <button data-tab="country">By Country</button>
     <button data-tab="category">By Category</button>
     <button data-tab="all">All Orders</button>
-    <button data-tab="compare">Quarter Check</button>
+    <button data-tab="compare">TARIC - Balance Check</button>
   </nav>
 
   <!-- Türkiye overview -->
@@ -1154,7 +1154,7 @@ window.QUOTA_CATALOG = {
   function renderCompare() {
     const q = loaded[state.cmp];
     ["cmpSum", "cmpChips"].forEach((id) => $(id).classList.toggle("hidden", !q));
-    if (!q) { $("cmpTitle").textContent = "Quarter check"; $("cmpTable").innerHTML = ""; return; }
+    if (!q) { $("cmpTitle").textContent = "TARIC - Balance Check"; $("cmpTable").innerHTML = ""; return; }
     const next = quarterLabel(new Date(Date.parse(q.end) + 864e5).toISOString());
     const noCarry = q.end.slice(5, 7) === "06", done = Object.values(q.data).some((o) => o.moved > 0);
     const added = Object.fromEntries(((q.carry || {}).differences || []).map((d) => [d.orderNo, d.added]));

@@ -219,7 +219,7 @@
     <button data-tab="country">국가별</button>
     <button data-tab="category">품목별</button>
     <button data-tab="all">전체 쿼터</button>
-    <button data-tab="compare">분기 대조</button>
+    <button data-tab="compare">TARIC - 잔량 대조</button>
   </nav>
 
   <!-- Türkiye overview -->
@@ -1155,7 +1155,7 @@ window.QUOTA_CATALOG = {
   function renderCompare() {
     const q = loaded[state.cmp];
     ["cmpSum", "cmpChips"].forEach((id) => $(id).classList.toggle("hidden", !q));
-    if (!q) { $("cmpTitle").textContent = "분기 대조"; $("cmpTable").innerHTML = ""; return; }
+    if (!q) { $("cmpTitle").textContent = "TARIC - 잔량 대조"; $("cmpTable").innerHTML = ""; return; }
     const next = quarterLabel(new Date(Date.parse(q.end) + 864e5).toISOString());
     const noCarry = q.end.slice(5, 7) === "06", done = Object.values(q.data).some((o) => o.moved > 0);
     const added = Object.fromEntries(((q.carry || {}).differences || []).map((d) => [d.orderNo, d.added]));
