@@ -45,8 +45,7 @@
   .cysw button{border:0;border-radius:99px;background:transparent;padding:5px 14px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
   .cysw button.on{background:var(--navy);color:var(--gold-2)}
   .bar-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap}
-  .cyslot{margin-left:auto}
-  .cyslot:empty,.cyslot:has(.hidden){display:none}
+  .cyslot{margin-left:auto;display:inline-flex;align-items:center;gap:12px;min-height:30px}
   .cysw button:disabled{opacity:.45;cursor:default}
   .cmp{display:flex;gap:14px 44px;flex-wrap:wrap;margin-bottom:16px}
   .cmp span{display:block;font-size:12px;color:var(--muted)}
@@ -114,9 +113,10 @@
   .cat-pick select{width:100%;font-size:15px;font-weight:600;padding:12px 14px;border:1.5px solid var(--gold);border-radius:12px;cursor:pointer}
 
   /* tables */
-  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-top:12px}
   #cmpSum p{margin:6px 0 0;font-size:12.5px;line-height:19px;color:var(--muted)}
-  .unit{margin:10px 2px 5px;text-align:right;font-size:12px;line-height:16px;color:var(--muted)}
+  .unit{font-size:12px;color:var(--muted);white-space:nowrap}
+  #catMeta:empty{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
   th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
   th{font-size:11.5px;color:#fff;font-weight:700;background:var(--wine);border-bottom-color:var(--wine-2);position:sticky;top:0;cursor:pointer;user-select:none}
@@ -244,9 +244,8 @@
       <button class="chip" data-f="alert">Türkiye quota ≥80%</button>
       <button class="chip" data-f="avail" id="chipAvail">Türkiye quota still open</button>
     </div>
-    <span class="cyslot"><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">Before carry-over</button><button data-c="1">With carry-over</button></span></span>
+    <span class="cyslot"><span class="unit">Unit: tonnes</span><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">Before carry-over</button><button data-c="1">With carry-over</button></span></span>
     </div>
-    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
   </section>
 
@@ -300,10 +299,9 @@
       <span>Select category</span>
       <select id="catSel" aria-label="Select category"></select>
     </label>
-    <span class="cyslot"></span>
+    <span class="cyslot"><span class="unit">Unit: tonnes</span></span>
     </div>
     <div class="meta" id="catMeta"></div>
-    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
 
@@ -329,9 +327,8 @@
         <option value="Critical">Critical (90–100%)</option>
         <option value="Exhausted">Exhausted</option>
       </select>
-      <span class="cyslot"></span>
+      <span class="cyslot"><span class="unit">Unit: tonnes</span></span>
     </div>
-    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
@@ -344,12 +341,14 @@
     </div>
     <div class="meta" id="cmpMeta"></div>
     <div class="card cmp" id="cmpSum"></div>
+    <div class="bar-row">
     <div class="chips" id="cmpChips">
       <button class="chip on" data-f="diff">With difference</button>
       <button class="chip" data-f="cat">By category</button>
       <button class="chip" data-f="all">All orders</button>
     </div>
-    <div class="unit">Unit: tonnes</div>
+    <span class="cyslot"><span class="unit">Unit: tonnes</span></span>
+    </div>
     <div class="tbl-wrap"><table id="cmpTable"></table></div>
   </section>
 </main>
