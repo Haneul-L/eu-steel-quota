@@ -73,7 +73,7 @@
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
   .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  select,input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
   .btn{border:0;background:var(--teal);color:#fff;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
   .btn:disabled{opacity:.55;cursor:progress}
   .btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal-soft)}
@@ -174,8 +174,6 @@
   .triple b{font-size:14px}
   .oc-f{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:10px;padding-top:9px;font-size:12px}
 
-  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
-  .filters input[type=search]{flex:1;min-width:220px}
 
   code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:12.5px}
 
@@ -199,6 +197,7 @@
   /* wide screens: the carry-over switch one line above the unit, reaching up into the free space instead of adding a row */
   @media (min-width:1100px){
     .cyslot:has(.unit){flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:5px;align-self:flex-end;margin-top:-20px}
+    .card-h .cyslot:has(.unit){margin:0 0 -23px auto}      /* the unit sits on the line of the legend */
   }
 </style>
 </head>
@@ -222,7 +221,6 @@
     <button data-tab="turkiye">튀르키예 현황</button>
     <button data-tab="country">국가별</button>
     <button data-tab="category">품목별</button>
-    <button data-tab="all">전체 쿼터</button>
     <button data-tab="compare">분기 이월량 특이사항</button>
   </nav>
 
@@ -268,7 +266,7 @@
     <div class="card">
       <div class="card-h">
         <h3>쿼터 소진율</h3>
-        <span class="cyslot"></span>
+        <span class="cyslot"><span class="unit">단위: 톤</span></span>
       </div>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>80% 미만</span>
@@ -284,6 +282,7 @@
 
     <div class="grid-h">
       <h3>쿼터 상세</h3>
+      <span class="unit">단위: 톤</span>
     </div>
     <div class="cards" id="ctryCards"></div>
   </section>
@@ -307,33 +306,6 @@
     </div>
     <div class="meta" id="catMeta"></div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
-  </section>
-
-  <!-- All -->
-  <section id="tab-all" class="hidden">
-    <div class="sec-head">
-      <div>
-        <h2>전체 쿼터 검색</h2>
-      </div>
-      <div class="controls">
-        <button class="btn liveonly" id="allRefresh">↻ 전체 새로고침</button>
-      </div>
-    </div>
-    <div class="meta" id="allMeta"></div>
-    <div class="filters">
-      <input type="search" id="q" placeholder="예: 튀르키예, 09.9820, 철근, 선재">
-      <select id="catFilter"><option value="all">전체 품목</option></select>
-      <select id="statusFilter">
-        <option value="all">전체 상태</option>
-        <option value="alert">주의 이상 (80% 이상)</option>
-        <option value="OK">여유 (80% 미만)</option>
-        <option value="Watch">주의 (80~90%)</option>
-        <option value="Critical">임박 (90~100%)</option>
-        <option value="Exhausted">소진</option>
-      </select>
-      <span class="cyslot"><span class="unit">단위: 톤</span></span>
-    </div>
-    <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
   <!-- Guide -->
@@ -733,7 +705,7 @@ window.QUOTA_CATALOG = {
     set(k, v) { try { localStorage.setItem("euq-en." + k, v); } catch {} }
   };
   const state = {
-    tab: store.get("tab", "turkiye").replace("help", "compare"),
+    tab: store.get("tab", "turkiye").replace("help", "compare").replace("all", "turkiye"),
     noCarry: false,          // true: figures without the volume carried over from the previous quarter
     cmp: null, cmpView: "diff", cmpOpen: new Set(),   // Quarter Check: closed quarter on screen, view (diff, cat, all), opened categories
     country: store.get("country", "Türkiye"),
@@ -743,8 +715,7 @@ window.QUOTA_CATALOG = {
     start: CAT.source.period[0],
     loading: false,
     fetchedCats: new Set(),
-    sort: { key: "util", dir: -1 },
-    allSort: { key: "util", dir: -1 }
+    sort: { key: "util", dir: -1 }
   };
 
   // ---------- data ----------
@@ -913,7 +884,7 @@ window.QUOTA_CATALOG = {
       state.partial = j.failed ? `${j.success + j.failed}건 중 ${j.success}건만 갱신됨` : "";
       return j.updatedAt || null;
   }
-  function metaEl() { return $({ turkiye: "trMeta", country: "ctryMeta", category: "catMeta", all: "allMeta", compare: "cmpMeta" }[state.tab] || "trMeta"); }
+  function metaEl() { return $({ turkiye: "trMeta", country: "ctryMeta", category: "catMeta", compare: "cmpMeta" }[state.tab] || "trMeta"); }
   function setNotice(kind, html) { metaEl().innerHTML = `<div class="notice ${kind}">${html}</div>`; }
 
   async function refresh(orderNos, label) {
@@ -937,9 +908,9 @@ window.QUOTA_CATALOG = {
     }
   }
   function setButtons(busy) {
-    ["trRefresh", "ctryRefresh", "catRefresh", "allRefresh"].forEach((id) => {
+    ["trRefresh", "ctryRefresh", "catRefresh"].forEach((id) => {
       $(id).disabled = busy;
-      $(id).textContent = busy ? "↻ 갱신 중…" : id === "allRefresh" ? "↻ 전체 새로고침" : "↻ 새로고침";
+      $(id).textContent = busy ? "↻ 갱신 중…" : "↻ 새로고침";
     });
   }
 
@@ -978,11 +949,10 @@ window.QUOTA_CATALOG = {
   }
   const renderTurkiye = () => steady("trTable", drawTurkiye);
   const renderCategory = () => steady("catTable", drawCategory);
-  const renderAll = () => steady("allTable", drawAll);
   let resized;
   addEventListener("resize", () => {
     clearTimeout(resized);
-    resized = setTimeout(() => ({ turkiye: renderTurkiye, category: renderCategory, all: renderAll }[state.tab] || (() => {}))(), 150);
+    resized = setTimeout(() => ({ turkiye: renderTurkiye, category: renderCategory }[state.tab] || (() => {}))(), 150);
   });
 
   // ---------- Türkiye overview ----------
@@ -1038,7 +1008,7 @@ window.QUOTA_CATALOG = {
           <i class="use" style="left:0;width:${usedP}%;background:${col}"></i><i class="use" style="left:${usedP}%;width:${awP}%;background:color-mix(in srgb, ${col} 45%, #fff)"></i>
         </div>
         <div class="pct c-${k.status}">${k.util.toFixed(1)}%</div>
-        <div class="vol">${o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} t + 이월 ${nf(o.carriedIn)} t` : nf(o.quota) + " t"}</div>
+        <div class="vol">${o.carriedIn >= 0.5 ? quotaParts(o) : nf(o.quota)}</div>
       </div>`;
     }).join("");
     $("ctryCards").innerHTML = picks.map(({ o, alt }) => orderCard(o, alt)).join("");
@@ -1059,8 +1029,8 @@ window.QUOTA_CATALOG = {
         <div><span>${isPast() ? "미사용" : "잔량"}</span><b>${nf(o.balance)}</b></div>
         ${isPast() ? `<div><span>소진일</span><b>${fmtDate(o.exhaustedOn)}</b></div>` : `<div><span>배정 대기</span><b>${nf(o.awaiting)}</b></div>`}
       </div>
-      <div class="fine">쿼터 ${nf(o.quota)} t${quotaParts(o) ? ` (${quotaParts(o)})` : ""} · ${fmtDate(isPast() ? past.start : state.start)} – ${fmtDate(isPast() ? past.end : quarterEnd(state.start))}${
-        isPast() ? (o.moved >= 0.5 ? ` · ${nextQ()}로 ${nf(o.moved)} t 이월` : "") : ""}</div>
+      <div class="fine">쿼터 ${nf(o.quota)}${quotaParts(o) ? ` (${quotaParts(o)})` : ""} · ${fmtDate(isPast() ? past.start : state.start)} – ${fmtDate(isPast() ? past.end : quarterEnd(state.start))}${
+        isPast() ? (o.moved >= 0.5 ? ` · ${nextQ()}로 ${nf(o.moved)} 이월` : "") : ""}</div>
       <div class="fine">마지막 배정 ${fmtDate(o.allocationDate)} · TARIC 갱신 ${fmtDate(o.taricUpdated)}${o.fetchedAt ? " · 조회 " + fmtTime(o.fetchedAt) : ""}${flags ? " · <b>" + flags + "</b>" : ""}</div>
       <div class="oc-f"><span class="fine">EU TARIC 공식 페이지</span><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo} ↗</a></div>
     </article>`;
@@ -1068,7 +1038,6 @@ window.QUOTA_CATALOG = {
 
   // ---------- tables (category / all) ----------
   const COLS = [
-    { key: "cat", label: "품목" },
     { key: "origin", label: "원산지" },
     { key: "orderNo", label: "쿼터 번호" },
     { key: "own", label: "쿼터", num: true, carry: true },
@@ -1088,12 +1057,11 @@ window.QUOTA_CATALOG = {
     if (key === "own") return o.quota - (o.carriedIn || 0);
     if (key === "util") return k.util;
     if (key === "status") return STATUS_ORDER[k.status] * 1000 + k.util;
-    if (key === "cat") return catInfo[o.cat].idx;
     if (key === "allocationDate" && isPast()) return o.exhaustedOn ?? "";
     return o[key] ?? "";
   }
-  function tableHtml(list, sort, showCat) {
-    const cols = COLS.filter((c) => (showCat || c.key !== "cat") && (isPast() ? c.key !== "awaiting" : !c.past) && (carryDue() || !c.carry))
+  function tableHtml(list, sort) {
+    const cols = COLS.filter((c) => (isPast() ? c.key !== "awaiting" : !c.past) && (carryDue() || !c.carry))
       .map((c) => c.key === "quota" && !carryDue() ? { ...c, label: "쿼터" } : !isPast() ? c : c.key === "balance" ? { ...c, label: "미사용" } : c.key === "moved" ? { ...c, label: `${nextQ()}로 이월` } : c.key === "allocationDate" ? { ...c, label: "소진일" } : c);
     const sorted = [...list].sort((a, b) => {
       const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
@@ -1105,7 +1073,6 @@ window.QUOTA_CATALOG = {
       const k = calc(o), oc = originClass(o);
       const tag = oc.backup ? `<span class="tag-tr">튀르키예 사용 가능</span>` : "";
       const cells = {
-        cat: `<td>${o.cat}</td>`,
         origin: `<td class="org">${esc(originName(o.origin))}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
         own: `<td class="num">${nf(o.quota - (o.carriedIn || 0))}</td>`,
@@ -1134,25 +1101,7 @@ window.QUOTA_CATALOG = {
     }).join("");
     $("catSel").value = c;
     if (!state.loading && !$("catMeta").querySelector(".notice")) $("catMeta").textContent = "";      // only messages are shown here
-    $("catTable").innerHTML = tableHtml(list, state.sort, false);
-  }
-
-  function drawAll() {
-    const q = $("q").value.trim().toLowerCase();
-    const cf = $("catFilter").value, sf = $("statusFilter").value;
-    const list = Object.values(data).filter((o) => {
-      const k = calc(o);
-      if (cf !== "all" && o.cat !== cf) return false;
-      if (sf === "alert" && k.util < 80) return false;
-      if (!["all", "alert"].includes(sf) && k.status !== sf) return false;
-      if (q) {
-        const hay = `${o.orderNo} ${o.origin} ${originName(o.origin)} ${o.origin === TR ? "turkey turkiye" : ""} ${o.cat} ${catInfo[o.cat].en}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    if (!state.loading && !$("allMeta").querySelector(".notice")) $("allMeta").textContent = "";
-    $("allTable").innerHTML = tableHtml(list, state.allSort, true);
+    $("catTable").innerHTML = tableHtml(list, state.sort);
   }
 
   // ---------- quarter check: unused volume by our calculation against the volume TARIC carried over ----------
@@ -1225,7 +1174,7 @@ window.QUOTA_CATALOG = {
     setData();
     renderQuarter();
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
-    ["turkiye", "country", "category", "all", "compare"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
+    ["turkiye", "country", "category", "compare"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
     const head = document.querySelector(`#tab-${state.tab} .sec-head`);
     if (!head.contains($("quarterBox"))) head.append($("quarterBox"));   // the quarter sits on the title line of the open tab
     const slot = document.querySelector(`#tab-${state.tab} .cyslot`);
@@ -1233,7 +1182,6 @@ window.QUOTA_CATALOG = {
     if (state.tab === "turkiye") renderTurkiye();
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
-    if (state.tab === "all") renderAll();
     if (state.tab === "compare") renderCompare();
     if (state.web) showMode();
   }
@@ -1241,7 +1189,7 @@ window.QUOTA_CATALOG = {
   // ---------- events ----------
   function switchTab(t) {
     state.tab = t; store.set("tab", t);
-    ["trMeta", "ctryMeta", "catMeta", "allMeta"].forEach((id) => ($(id).innerHTML = ""));
+    ["trMeta", "ctryMeta", "catMeta"].forEach((id) => ($(id).innerHTML = ""));
     render();
     if (t === "category") autoFetchCategory();
     if (t === "country") autoFetchCountry();
@@ -1265,10 +1213,9 @@ window.QUOTA_CATALOG = {
 
   // ---------- website: reads TARIC live through a small server (live_server/worker.js), when opened and on "Refresh now" ----------
   const LIVE_URL = "https://eu-steel-quota.ist-sky.workers.dev/api/live";
-  // only the orders of the open tab are read (TARIC refuses too many requests); all orders only on a click in "All Orders"
+  // only the orders of the open tab are read (TARIC refuses too many requests)
   const viewOrders = () => [...new Set(state.tab === "country" ? pickOrders(state.country).map((p) => p.o.orderNo)
-    : state.tab === "category" ? Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo)
-    : state.tab === "all" ? Object.keys(data) : trOrders())];
+    : state.tab === "category" ? Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo) : trOrders())];
   // the header tells the time of the oldest figure on the open tab
   const viewTime = () => viewOrders().map((no) => data[no].fetchedAt || "").sort()[0] || state.published;
   const runSay = (text) => { $("runNotice").textContent = text; $("runNotice").classList.toggle("hidden", !text); };
@@ -1304,7 +1251,7 @@ window.QUOTA_CATALOG = {
     if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }
   function autoRead() {
-    if (!state.web || isPast() || state.tab === "all" || state.tab === "compare") return;
+    if (!state.web || isPast() || state.tab === "compare") return;
     if (Date.now() - new Date(viewTime() || 0) > 10 * 60e3 && !tried.has(viewKey())) { if (!reading) tried.add(viewKey()); refreshNow(); }
   }
   const tried = new Set(), viewKey = () => [state.tab, state.tab === "country" && state.country, state.tab === "category" && state.category].join();
@@ -1357,9 +1304,6 @@ window.QUOTA_CATALOG = {
     if (!countries.includes(state.country)) state.country = TR;
     $("countrySel").value = state.country;
     if (!catInfo[state.category]) state.category = cats[0][0];
-    const keep = $("catFilter").value;
-    $("catFilter").innerHTML = `<option value="all">전체 품목</option>` + cats.map(([c, en]) => `<option value="${c}">${c} · ${esc(en)}</option>`).join("");
-    $("catFilter").value = catInfo[keep] ? keep : "all";
   }
   fillLists();
   $("countrySel").addEventListener("change", (e) => {
@@ -1378,7 +1322,6 @@ window.QUOTA_CATALOG = {
   });
   $("catRefresh").addEventListener("click", () =>
     refresh(Object.values(data).filter((o) => o.cat === state.category).map((o) => o.orderNo), `category ${state.category}`));
-  $("allRefresh").addEventListener("click", () => refresh(Object.keys(data), `all ${CAT.orders.length} orders (about 1 min)`));
   $("catSel").addEventListener("change", (e) => {
     state.category = e.target.value; store.set("category", state.category);
     $("catMeta").innerHTML = "";
@@ -1393,9 +1336,7 @@ window.QUOTA_CATALOG = {
     });
   }
   bindSort("catTable", state.sort);
-  bindSort("allTable", state.allSort);
 
-  ["q", "catFilter", "statusFilter"].forEach((id) => $(id).addEventListener("input", () => { $("allMeta").innerHTML = ""; renderAll(); }));
   const showFoot = () => $("footCount").textContent = `품목 ${CAT.categories.length}개 · 쿼터 ${Object.keys(current).length}건 · 규정 유효기간 ${fmtDate(CAT.source.validity[0])} ~ ${fmtDate(CAT.source.validity[1])}`;
   showFoot();
 
