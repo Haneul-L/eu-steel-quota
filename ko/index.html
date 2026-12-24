@@ -115,6 +115,7 @@
 
   /* tables */
   .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  #cmpSum p{margin:6px 0 0;font-size:12.5px;line-height:19px;color:var(--muted)}
   .unit{margin:10px 2px 5px;text-align:right;font-size:12px;line-height:16px;color:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
   th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
@@ -1172,7 +1173,7 @@ window.QUOTA_CATALOG = {
     const late = done && bad.length && bad.every((x) => Math.abs(x.diff - x.o.closingBalance) < 0.5);
     $("cmpSum").innerHTML = `<div><span>우리 계산 (쿼터 − 사용)</span><b>${nf(sum("ours"))} t</b></div>
       <div><span>EU가 이월한 물량</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "이월 없음" : "이월 전"}</b></div>
-      ${done ? `<div><span>차이</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length}건` : `${rows.length}건 모두 일치`}</b></div>${late ? "<div><span>추정 이유</span><b>전분기 잔량 이월 반영, 이후 배정된 쿼터물량 취소</b></div>" : ""}` : ""}`;
+      ${done ? `<div><span>차이</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length}건` : `${rows.length}건 모두 일치`}</b></div>${late ? "<div><span>추정 이유</span><b>전분기 잔량 이월 반영, 이후 배정된 쿼터물량 취소</b><p>취소 사유: 수입신고 무효 또는 배정 오류 정정 (EU 관세 규정 2015/2447 제52조)<br>이월 후 취소된 물량은 다음 분기로 넘어가지 않고 해당 분기에 남음. 건별 사유는 EU 비공개</p></div>" : ""}` : ""}`;
     const view = state.cmpView === "diff" && !bad.length ? "cat" : state.cmpView;
     $("cmpChips").querySelectorAll(".chip").forEach((x) => {
       x.classList.toggle("on", x.dataset.f === view);

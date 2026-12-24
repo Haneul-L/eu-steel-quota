@@ -115,6 +115,7 @@
 
   /* tables */
   .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  #cmpSum p{margin:6px 0 0;font-size:12.5px;line-height:19px;color:var(--muted)}
   .unit{margin:10px 2px 5px;text-align:right;font-size:12px;line-height:16px;color:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
   th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
@@ -1171,7 +1172,7 @@ window.QUOTA_CATALOG = {
     const late = done && bad.length && bad.every((x) => Math.abs(x.diff - x.o.closingBalance) < 0.5);
     $("cmpSum").innerHTML = `<div><span>Our calculation (Quota − Used)</span><b>${nf(sum("ours"))} t</b></div>
       <div><span>Carried over by the EU</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "No carry-over" : "Not yet carried over"}</b></div>
-      ${done ? `<div><span>Difference</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length} orders` : `All ${rows.length} orders match`}</b></div>${late ? "<div><span>Likely reason</span><b>Unused quota carried over, then allocated volume cancelled</b></div>" : ""}` : ""}`;
+      ${done ? `<div><span>Difference</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length} orders` : `All ${rows.length} orders match`}</b></div>${late ? "<div><span>Likely reason</span><b>Unused quota carried over, then allocated volume cancelled</b><p>Allocations are cancelled when an import declaration is invalidated or an allocation error is corrected (Reg. (EU) 2015/2447, Art. 52).<br>Volume cancelled after the carry-over stays in the closed quarter. The EU does not publish the reason for each order.</p></div>" : ""}` : ""}`;
     const view = state.cmpView === "diff" && !bad.length ? "cat" : state.cmpView;
     $("cmpChips").querySelectorAll(".chip").forEach((x) => {
       x.classList.toggle("on", x.dataset.f === view);
