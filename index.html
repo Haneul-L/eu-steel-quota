@@ -42,8 +42,8 @@
   .qsw{display:inline-flex;align-items:center;color:var(--navy)}
   .qbox{margin:4px -12px 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px}
   .cysw{display:inline-flex;background:#E4E6EA;border-radius:99px;padding:3px;font-size:13px;line-height:18px;white-space:nowrap}
-  .cysw button{border:0;border-radius:99px;background:transparent;padding:5px 14px;font:inherit;color:var(--muted);cursor:pointer}
-  .cysw button.on{background:var(--navy);color:var(--gold-2);font-weight:700}
+  .cysw button{border:0;border-radius:99px;background:transparent;padding:5px 14px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+  .cysw button.on{background:var(--navy);color:var(--gold-2)}
   .bar-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap}
   .cyslot{margin-left:auto}
   .cyslot:empty,.cyslot:has(.hidden){display:none}
@@ -749,7 +749,7 @@ window.QUOTA_CATALOG = {
   function setData() {
     data = base();
     if (!state.noCarry || !carryDue() || !carryDone()) return;
-    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0 }]));
+    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0, cut: o.carriedIn }]));
   }
   const loaded = {};         // closed quarters read so far, by start date
   const isPast = () => past !== null;
@@ -938,6 +938,8 @@ window.QUOTA_CATALOG = {
   const nextQ = () => quarterLabel(new Date(Date.parse(past.end) + 864e5).toISOString());
   // the quota of a quarter = its own volume + what was carried over from the quarter before
   const quotaParts = (o) => o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} + ${nf(o.carriedIn)} carried over` : "";
+  // the line under a number; without the carry-over an empty line keeps the row as high as before
+  const partsLine = (o, text) => quotaParts(o) ? `<div class="ln">${text}</div>` : o.cut >= 0.5 ? `<div class="ln">&nbsp;</div>` : "";
   const statusVar = { OK: "ok", Watch: "watch", Critical: "crit", Exhausted: "exh" };
   function pbar(o, c) {
     const usedP = Math.min(c.used / o.quota * 100 || 0, 100);
@@ -951,16 +953,40 @@ window.QUOTA_CATALOG = {
   }
   // key numbers as one line of text: [label, number] pairs
 
+  // Columns keep the same width before and after carry-over: both versions are drawn, the wider column counts
+  function steady(id, draw) {
+    const table = $(id), box = table.parentElement;
+    const heads = () => [...table.querySelectorAll("thead th:not(.grp)")];
+    const widths = () => { table.style.cssText = ""; draw(); return heads().map((th) => th.getBoundingClientRect().width); };
+    if (!carryDue() || !carryDone() || !box.clientWidth) { table.style.cssText = ""; draw(); return; }
+    const flip = () => { state.noCarry = !state.noCarry; setData(); };
+    flip();
+    let other, full;
+    try { other = widths(); full = table.offsetWidth; } finally { flip(); }
+    const w = widths().map((x, i) => Math.max(x, other[i])), sum = w.reduce((a, b) => a + b, 0);
+    const wide = Math.max(full, table.offsetWidth) > box.clientWidth + 1;      // scrolls sideways (phone): keep pixels, else fill the box
+    table.insertAdjacentHTML("afterbegin", `<colgroup>${w.map((x) => `<col style="width:${wide ? x + "px" : x / sum * 100 + "%"}">`).join("")}</colgroup>`);
+    table.style.cssText = `table-layout:fixed;${wide ? `width:${sum}px` : ""}`;
+  }
+  const renderTurkiye = () => steady("trTable", drawTurkiye);
+  const renderCategory = () => steady("catTable", drawCategory);
+  const renderAll = () => steady("allTable", drawAll);
+  let resized;
+  addEventListener("resize", () => {
+    clearTimeout(resized);
+    resized = setTimeout(() => ({ turkiye: renderTurkiye, category: renderCategory, all: renderAll }[state.tab] || (() => {}))(), 150);
+  });
+
   // ---------- Türkiye overview ----------
   function trCell(o, sep) {
     const s = sep ? " sep" : "";
     if (!o) return `<td class="${s}" colspan="3"><span class="badge s-None">No quota</span></td>`;
     const k = calc(o);
     return `<td class="util${s}">${pbar(o, k)}<b class="c-${k.status}">${pf(k.util)}</b></td>
-      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">of ${nf(o.quota)} t</div>${quotaParts(o) ? `<div class="ln">(${quotaParts(o)})</div>` : ""}${isPast() && o.moved >= 0.5 ? `<div class="ln">${nf(o.moved)} moved to ${nextQ()}</div>` : ""}</td>
+      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">of ${nf(o.quota)} t</div>${partsLine(o, `(${quotaParts(o)})`)}${isPast() && o.moved >= 0.5 ? `<div class="ln">${nf(o.moved)} moved to ${nextQ()}</div>` : ""}</td>
       <td class="cell">${badge(o, k)}<div class="ln"><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${o.orderNo} ↗</a></div>${isPast() && o.exhaustedOn ? `<div class="ln">Exhausted on ${fmtDate(o.exhaustedOn)}</div>` : ""}</td>`;
   }
-  function renderTurkiye() {
+  function drawTurkiye() {
     const rows = cats.map(([c]) => ({ c, own: trOwn(c), bk: trBackup(c) }));
     if (!state.loading && !$("trMeta").querySelector(".notice")) $("trMeta").textContent = "";
 
@@ -1071,7 +1097,7 @@ window.QUOTA_CATALOG = {
         cat: `<td>${o.cat}</td>`,
         origin: `<td class="org">${esc(originName(o.origin))}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
-        quota: `<td class="num cell">${nf(o.quota)}${quotaParts(o) ? `<div class="ln">${quotaParts(o)}</div>` : ""}</td>`,
+        quota: `<td class="num cell">${nf(o.quota)}${partsLine(o, quotaParts(o))}</td>`,
         used: `<td class="num">${nf(k.used)}</td>`,
         awaiting: `<td class="num">${nf(o.awaiting)}</td>`,
         balance: `<td class="num">${nf(o.balance)}</td>`,
@@ -1085,7 +1111,7 @@ window.QUOTA_CATALOG = {
     return head + `<tbody>${rows}</tbody>`;
   }
 
-  function renderCategory() {
+  function drawCategory() {
     const c = state.category, ci = catInfo[c];
     const list = Object.values(data).filter((o) => o.cat === c);
     $("catTitle").textContent = `${c} · ${ci.en}`;
@@ -1098,7 +1124,7 @@ window.QUOTA_CATALOG = {
     $("catTable").innerHTML = tableHtml(list, state.sort, false);
   }
 
-  function renderAll() {
+  function drawAll() {
     const q = $("q").value.trim().toLowerCase();
     const cf = $("catFilter").value, sf = $("statusFilter").value;
     const list = Object.values(data).filter((o) => {
