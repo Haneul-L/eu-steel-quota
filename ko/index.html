@@ -1180,7 +1180,7 @@ window.QUOTA_CATALOG = {
     });
     const byDiff = (a, b) => Math.abs(b.diff) - Math.abs(a.diff) || idx[a.o.cat] - idx[b.o.cat];
     const cells = (ours, eu, diff) => `<td class="num">${nf(ours)}</td><td class="num">${done ? nf(eu) : "–"}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td>`;
-    const line = ({ o, ours, eu, diff }) => `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td>${cells(ours, eu, diff)}</tr>`;
+    const line = ({ o, ours, eu, diff }) => `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}${view === "cat" ? "" : ` · ${esc((catInfo[o.cat] || {}).en || "")}`}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td>${cells(ours, eu, diff)}</tr>`;
     if (view === "cat") {
       $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort" colspan="2">품목</th><th class="nosort num">우리 계산</th><th class="nosort num">EU 이월</th><th class="nosort num">차이</th></tr></thead><tbody>${q.cats.map(([c]) => {
         const own = rows.filter((x) => x.o.cat === c), t = (k) => own.reduce((s, x) => s + (x[k] || 0), 0), open = state.cmpOpen.has(c);
