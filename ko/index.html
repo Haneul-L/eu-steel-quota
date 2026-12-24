@@ -714,7 +714,7 @@ window.QUOTA_CATALOG = {
   const STATUS_ORDER = { Exhausted: 3, Critical: 2, Watch: 1, OK: 0, Error: -1 };
   const TR = "Türkiye", CSQ = "FTA Quota – CSQ", FTA_OTHER = "FTA Quota – Other countries";
 
-  const ORIGIN_KO = {"Türkiye": "튀르키예", "Korea": "한국", "Japan": "일본", "India": "인도", "Taiwan": "대만", "Ukraine": "우크라이나", "Viet Nam": "베트남", "Egypt": "이집트", "Serbia": "세르비아", "Brazil": "브라질", "United Kingdom": "영국", "Indonesia": "인도네시아", "Australia": "호주", "Saudi Arabia": "사우디아라비아", "Switzerland": "스위스", "Kazakhstan": "카자흐스탄", "North Macedonia": "북마케도니아", "United States": "미국", "China": "중국", "South Africa": "남아프리카공화국", "Singapore": "싱가포르", "Algeria": "알제리", "Moldova": "몰도바", "Malaysia": "말레이시아", "United Arab Emirates": "아랍에미리트", "Argentina": "아르헨티나", "Israel": "이스라엘", "United Kingdom (to Northern Ireland)": "영국 (북아일랜드행)", "Other countries": "기타 국가", "FTA Quota – CSQ": "FTA 쿼터 – CSQ", "FTA Quota – Other countries": "FTA 쿼터 – 기타 국가"};
+  const ORIGIN_KO = {"Türkiye": "튀르키예", "Korea": "한국", "Japan": "일본", "India": "인도", "Taiwan": "대만", "Ukraine": "우크라이나", "Viet Nam": "베트남", "Egypt": "이집트", "Serbia": "세르비아", "Brazil": "브라질", "United Kingdom": "영국", "Indonesia": "인도네시아", "Australia": "호주", "Saudi Arabia": "사우디아라비아", "Switzerland": "스위스", "Kazakhstan": "카자흐스탄", "North Macedonia": "북마케도니아", "United States": "미국", "China": "중국", "South Africa": "남아프리카공화국", "Singapore": "싱가포르", "Algeria": "알제리", "Moldova": "몰도바", "Malaysia": "말레이시아", "United Arab Emirates": "아랍에미리트", "Argentina": "아르헨티나", "Israel": "이스라엘", "United Kingdom (to Northern Ireland)": "영국 (북아일랜드행)", "Other countries": "기타 국가", "FTA Quota – CSQ": "글로벌쿼터 – CSQ", "FTA Quota – Other countries": "글로벌쿼터 – FTA 기타"};
   const originName = (s) => ORIGIN_KO[s] || s;
   const catName = (code, en) => (CAT.categories.find((c) => c[0] === code && c[1] === en) || [])[2] || en;
   // categories of the quarter on screen (a closed quarter keeps the list it was saved with)
@@ -1046,7 +1046,7 @@ window.QUOTA_CATALOG = {
     const flags = [o.critical === "Yes" ? "TARIC 소진 임박 표시" : "", o.closedForDrawing === "Yes" ? "배정 신청 마감" : ""].filter(Boolean).join(" · ");
     return `<article class="oc ${originClass(o).cls}" id="card-${o.orderNo.replace(".", "")}">
       <div class="oc-h">
-        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(글로벌쿼터)</b>" : ""}</p></div>
+        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt && o.origin !== FTA_OTHER ? " <b style='color:var(--gold)'>(글로벌쿼터)</b>" : ""}</p></div>
         <div>${badge(o, k)}</div>
       </div>
       <div class="big c-${k.status}">${pf(k.util)}<small>${isPast() ? "사용" : "사용 + 배정 대기"}</small></div>

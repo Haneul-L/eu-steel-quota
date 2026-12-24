@@ -714,7 +714,7 @@ window.QUOTA_CATALOG = {
   const STATUS_ORDER = { Exhausted: 3, Critical: 2, Watch: 1, OK: 0, Error: -1 };
   const TR = "Türkiye", CSQ = "FTA Quota – CSQ", FTA_OTHER = "FTA Quota – Other countries";
 
-  const originName = (s) => s;
+  const originName = (s) => ({ [CSQ]: "Global quota – CSQ", [FTA_OTHER]: "Global quota – FTA other" }[s] || s);
   const catName = (code, en) => en;
   // categories of the quarter on screen (a closed quarter keeps the list it was saved with)
   let cats = CAT.categories, catInfo = {};
@@ -1045,7 +1045,7 @@ window.QUOTA_CATALOG = {
     const flags = [o.critical === "Yes" ? "TARIC critical" : "", o.closedForDrawing === "Yes" ? "Closed for drawing" : ""].filter(Boolean).join(" · ");
     return `<article class="oc ${originClass(o).cls}" id="card-${o.orderNo.replace(".", "")}">
       <div class="oc-h">
-        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(global quota)</b>" : ""}</p></div>
+        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt && o.origin !== FTA_OTHER ? " <b style='color:var(--gold)'>(global quota)</b>" : ""}</p></div>
         <div>${badge(o, k)}</div>
       </div>
       <div class="big c-${k.status}">${pf(k.util)}<small>${isPast() ? "Used" : "Used + Awaiting"}</small></div>
