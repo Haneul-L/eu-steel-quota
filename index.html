@@ -114,7 +114,8 @@
   .cat-pick select{width:100%;font-size:15px;font-weight:600;padding:12px 14px;border:1.5px solid var(--gold);border-radius:12px;cursor:pointer}
 
   /* tables */
-  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-top:12px}
+  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  .unit{margin:10px 2px 5px;text-align:right;font-size:12px;line-height:16px;color:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
   th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
   th{font-size:11.5px;color:#fff;font-weight:700;background:var(--wine);border-bottom-color:var(--wine-2);position:sticky;top:0;cursor:pointer;user-select:none}
@@ -244,6 +245,7 @@
     </div>
     <span class="cyslot"><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">Before carry-over</button><button data-c="1">With carry-over</button></span></span>
     </div>
+    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
   </section>
 
@@ -300,6 +302,7 @@
     <span class="cyslot"></span>
     </div>
     <div class="meta" id="catMeta"></div>
+    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
 
@@ -327,6 +330,7 @@
       </select>
       <span class="cyslot"></span>
     </div>
+    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
@@ -344,6 +348,7 @@
       <button class="chip" data-f="cat">By category</button>
       <button class="chip" data-f="all">All orders</button>
     </div>
+    <div class="unit">Unit: tonnes</div>
     <div class="tbl-wrap"><table id="cmpTable"></table></div>
   </section>
 </main>
@@ -749,7 +754,7 @@ window.QUOTA_CATALOG = {
   function setData() {
     data = base();
     if (!state.noCarry || !carryDue() || !carryDone()) return;
-    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0, cut: o.carriedIn }]));
+    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0 }]));
   }
   const loaded = {};         // closed quarters read so far, by start date
   const isPast = () => past !== null;
@@ -938,8 +943,6 @@ window.QUOTA_CATALOG = {
   const nextQ = () => quarterLabel(new Date(Date.parse(past.end) + 864e5).toISOString());
   // the quota of a quarter = its own volume + what was carried over from the quarter before
   const quotaParts = (o) => o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} + ${nf(o.carriedIn)} carried over` : "";
-  // the line under a number; without the carry-over an empty line keeps the row as high as before
-  const partsLine = (o, text) => quotaParts(o) ? `<div class="ln">${text}</div>` : o.cut >= 0.5 ? `<div class="ln">&nbsp;</div>` : "";
   const statusVar = { OK: "ok", Watch: "watch", Critical: "crit", Exhausted: "exh" };
   function pbar(o, c) {
     const usedP = Math.min(c.used / o.quota * 100 || 0, 100);
@@ -978,13 +981,12 @@ window.QUOTA_CATALOG = {
   });
 
   // ---------- Türkiye overview ----------
-  function trCell(o, sep) {
-    const s = sep ? " sep" : "";
-    if (!o) return `<td class="${s}" colspan="3"><span class="badge s-None">No quota</span></td>`;
+  // quota of the quarter, volume carried over into it and their total; one column when nothing can be carried over
+  const carryCell = (o) => `<td class="num">${state.noCarry || !carryDone() ? "–" : nf(o.carriedIn || 0)}</td>`;
+  const quotaCells = (o) => carryDue() ? `<td class="num">${nf(o.quota - (o.carriedIn || 0))}</td>${carryCell(o)}<td class="num"><b>${nf(o.quota)}</b></td>` : `<td class="num">${nf(o.quota)}</td>`;
+  function trCell(o) {
     const k = calc(o);
-    return `<td class="util${s}">${pbar(o, k)}<b class="c-${k.status}">${pf(k.util)}</b></td>
-      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">of ${nf(o.quota)} t</div>${partsLine(o, `(${quotaParts(o)})`)}${isPast() && o.moved >= 0.5 ? `<div class="ln">${nf(o.moved)} moved to ${nextQ()}</div>` : ""}</td>
-      <td class="cell">${badge(o, k)}<div class="ln"><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${o.orderNo} ↗</a></div>${isPast() && o.exhaustedOn ? `<div class="ln">Exhausted on ${fmtDate(o.exhaustedOn)}</div>` : ""}</td>`;
+    return `${quotaCells(o)}<td class="num">${nf(o.balance)}</td><td class="num"><b class="c-${k.status}">${pf(k.util)}</b></td>`;
   }
   function drawTurkiye() {
     const rows = cats.map(([c]) => ({ c, own: trOwn(c), bk: trBackup(c) }));
@@ -997,16 +999,17 @@ window.QUOTA_CATALOG = {
       if (f === "avail") return r.own && calc(r.own).status !== "Exhausted";
       return true;
     });
+    const due = carryDue(), n = due ? 5 : 3;
+    const cols = (sep) => `<th class="nosort num${sep}">Quota</th>${due ? `<th class="nosort num">Carried over</th><th class="nosort num">Total</th>` : ""}<th class="nosort num">${isPast() ? "Unused" : "Balance"}</th><th class="nosort num">Utilisation</th>`;
     const head = `<thead>
-      <tr><th class="nosort" rowspan="2">Category</th><th class="grp own sep" colspan="3">TÜRKİYE QUOTA</th><th class="grp sep" colspan="4">BACKUP QUOTA USABLE BY TÜRKİYE</th></tr>
-      <tr><th class="nosort sep">Utilisation</th><th class="nosort num">${isPast() ? "Unused" : "Balance"} (t)</th><th class="nosort">Status</th>
-          <th class="nosort sep">Pool</th><th class="nosort">Utilisation</th><th class="nosort num">${isPast() ? "Unused" : "Balance"} (t)</th><th class="nosort">Status</th></tr></thead>`;
+      <tr><th class="nosort" rowspan="2">Category</th><th class="grp own sep" colspan="${n}">TÜRKİYE QUOTA</th><th class="grp sep" colspan="${n + 1}">BACKUP QUOTA USABLE BY TÜRKİYE</th></tr>
+      <tr>${cols(" sep")}<th class="nosort sep">Pool</th>${cols("")}</tr></thead>`;
     const body = shown.length ? shown.map((r) => `<tr class="row" data-cat="${r.c}">
         <td class="prod"><b>${r.c} · ${esc(catInfo[r.c].en)}</b><span>${Object.values(data).filter((o) => o.cat === r.c).length} origins — view category →</span></td>
-        ${trCell(r.own, true)}
+        ${r.own ? trCell(r.own).replace('"num"', '"num sep"') : `<td class="sep" colspan="${n}"><span class="badge s-None">No quota</span></td>`}
         <td class="sep">${r.bk ? esc(shortOrigin(r.bk.origin)) : "–"}</td>
-        ${r.bk ? trCell(r.bk, false) : `<td colspan="3">–</td>`}
-      </tr>`).join("") : `<tr><td class="empty" colspan="8">No categories match this filter.</td></tr>`;
+        ${r.bk ? trCell(r.bk) : `<td colspan="${n}">–</td>`}
+      </tr>`).join("") : `<tr><td class="empty" colspan="${2 + 2 * n}">No categories match this filter.</td></tr>`;
     $("trTable").innerHTML = head + `<tbody>${body}</tbody>`;
   }
 
@@ -1063,11 +1066,13 @@ window.QUOTA_CATALOG = {
     { key: "cat", label: "Cat." },
     { key: "origin", label: "Origin" },
     { key: "orderNo", label: "Order No." },
-    { key: "quota", label: "Quota (t)", num: true },
-    { key: "used", label: "Used (t)", num: true },
-    { key: "awaiting", label: "Awaiting (t)", num: true },
-    { key: "balance", label: "Balance (t)", num: true },
-    { key: "moved", label: "Moved to next quarter (t)", num: true, past: true },
+    { key: "own", label: "Quota", num: true, carry: true },
+    { key: "carriedIn", label: "Carried over", num: true, carry: true },
+    { key: "quota", label: "Total", num: true },
+    { key: "used", label: "Used", num: true },
+    { key: "awaiting", label: "Awaiting", num: true },
+    { key: "balance", label: "Balance", num: true },
+    { key: "moved", label: "Moved to next quarter", num: true, past: true },
     { key: "util", label: "Utilisation" },
     { key: "status", label: "Status" },
     { key: "allocationDate", label: "Last allocation" }
@@ -1075,6 +1080,7 @@ window.QUOTA_CATALOG = {
   function sortVal(o, key) {
     const k = calc(o);
     if (key === "used") return k.used;
+    if (key === "own") return o.quota - (o.carriedIn || 0);
     if (key === "util") return k.util;
     if (key === "status") return STATUS_ORDER[k.status] * 1000 + k.util;
     if (key === "cat") return catInfo[o.cat].idx;
@@ -1082,8 +1088,8 @@ window.QUOTA_CATALOG = {
     return o[key] ?? "";
   }
   function tableHtml(list, sort, showCat) {
-    const cols = COLS.filter((c) => (showCat || c.key !== "cat") && (isPast() ? c.key !== "awaiting" : !c.past))
-      .map((c) => !isPast() ? c : c.key === "balance" ? { ...c, label: "Unused (t)" } : c.key === "moved" ? { ...c, label: `Moved to ${nextQ()} (t)` } : c.key === "allocationDate" ? { ...c, label: "Exhausted on" } : c);
+    const cols = COLS.filter((c) => (showCat || c.key !== "cat") && (isPast() ? c.key !== "awaiting" : !c.past) && (carryDue() || !c.carry))
+      .map((c) => c.key === "quota" && !carryDue() ? { ...c, label: "Quota" } : !isPast() ? c : c.key === "balance" ? { ...c, label: "Unused" } : c.key === "moved" ? { ...c, label: `Moved to ${nextQ()}` } : c.key === "allocationDate" ? { ...c, label: "Exhausted on" } : c);
     const sorted = [...list].sort((a, b) => {
       const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
       return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
@@ -1097,7 +1103,9 @@ window.QUOTA_CATALOG = {
         cat: `<td>${o.cat}</td>`,
         origin: `<td class="org">${esc(originName(o.origin))}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
-        quota: `<td class="num cell">${nf(o.quota)}${partsLine(o, quotaParts(o))}</td>`,
+        own: `<td class="num">${nf(o.quota - (o.carriedIn || 0))}</td>`,
+        carriedIn: carryCell(o),
+        quota: `<td class="num">${carryDue() ? `<b>${nf(o.quota)}</b>` : nf(o.quota)}</td>`,
         used: `<td class="num">${nf(k.used)}</td>`,
         awaiting: `<td class="num">${nf(o.awaiting)}</td>`,
         balance: `<td class="num">${nf(o.balance)}</td>`,
@@ -1159,9 +1167,11 @@ window.QUOTA_CATALOG = {
     });
     const bad = rows.filter((x) => Math.abs(x.diff) >= 0.5), sum = (k) => rows.reduce((t, x) => t + (x[k] || 0), 0);
     $("cmpTitle").textContent = `${quarterLabel(q.start)} → ${next} carry-over`;
+    // the EU quota still shows exactly this volume after the carry-over: it came back too late to be moved (Reg. 2026/2819 Art. 3(3))
+    const late = done && bad.length && bad.every((x) => Math.abs(x.diff - x.o.closingBalance) < 0.5);
     $("cmpSum").innerHTML = `<div><span>Our calculation (Quota − Used)</span><b>${nf(sum("ours"))} t</b></div>
       <div><span>Carried over by the EU</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "No carry-over" : "Not yet carried over"}</b></div>
-      ${done ? `<div><span>Difference</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length} orders` : `All ${rows.length} orders match`}</b></div>` : ""}`;
+      ${done ? `<div><span>Difference</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length} orders` : `All ${rows.length} orders match`}</b></div>${late ? "<div><span>Likely reason</span><b>Unused quota carried over, then allocated volume cancelled</b></div>" : ""}` : ""}`;
     const view = state.cmpView === "diff" && !bad.length ? "cat" : state.cmpView;
     $("cmpChips").querySelectorAll(".chip").forEach((x) => {
       x.classList.toggle("on", x.dataset.f === view);
@@ -1171,14 +1181,14 @@ window.QUOTA_CATALOG = {
     const cells = (ours, eu, diff) => `<td class="num">${nf(ours)}</td><td class="num">${done ? nf(eu) : "–"}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td>`;
     const line = ({ o, ours, eu, diff }) => `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td>${cells(ours, eu, diff)}</tr>`;
     if (view === "cat") {
-      $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort" colspan="2">Category</th><th class="nosort num">Our calculation (t)</th><th class="nosort num">EU carry-over (t)</th><th class="nosort num">Difference (t)</th></tr></thead><tbody>${q.cats.map(([c]) => {
+      $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort" colspan="2">Category</th><th class="nosort num">Our calculation</th><th class="nosort num">EU carry-over</th><th class="nosort num">Difference</th></tr></thead><tbody>${q.cats.map(([c]) => {
         const own = rows.filter((x) => x.o.cat === c), t = (k) => own.reduce((s, x) => s + (x[k] || 0), 0), open = state.cmpOpen.has(c);
         return `<tr class="row cmp-cat${open ? " open" : ""}" data-cat="${c}" tabindex="0" aria-expanded="${open}"><td>${c}</td><td colspan="2"><b>${esc((catInfo[c] || {}).en || c)}</b></td>${cells(t("ours"), t("eu"), t("diff"))}</tr>${open ? own.sort(byDiff).map(line).join("").replaceAll('<tr class="', '<tr class="sub ') : ""}`;
       }).join("")}</tbody>`;
       return;
     }
     const list = (view === "all" ? rows : bad).sort(byDiff);
-    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort">Origin</th><th class="nosort">Order No.</th><th class="nosort num">Our calculation (t)</th><th class="nosort num">EU carry-over (t)</th><th class="nosort num">Difference (t)</th></tr></thead><tbody>${list.map(line).join("")}</tbody>`;
+    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort">Origin</th><th class="nosort">Order No.</th><th class="nosort num">Our calculation</th><th class="nosort num">EU carry-over</th><th class="nosort num">Difference</th></tr></thead><tbody>${list.map(line).join("")}</tbody>`;
   }
   async function openCompare(start) {
     if (!start) return;

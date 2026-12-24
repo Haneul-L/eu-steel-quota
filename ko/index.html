@@ -114,7 +114,8 @@
   .cat-pick select{width:100%;font-size:15px;font-weight:600;padding:12px 14px;border:1.5px solid var(--gold);border-radius:12px;cursor:pointer}
 
   /* tables */
-  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-top:12px}
+  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  .unit{margin:10px 2px 5px;text-align:right;font-size:12px;line-height:16px;color:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
   th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
   th{font-size:11.5px;color:#fff;font-weight:700;background:var(--wine);border-bottom-color:var(--wine-2);position:sticky;top:0;cursor:pointer;user-select:none}
@@ -244,6 +245,7 @@
     </div>
     <span class="cyslot"><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">이월 반영 전</button><button data-c="1">이월 반영</button></span></span>
     </div>
+    <div class="unit">단위: 톤</div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
   </section>
 
@@ -300,6 +302,7 @@
     <span class="cyslot"></span>
     </div>
     <div class="meta" id="catMeta"></div>
+    <div class="unit">단위: 톤</div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
 
@@ -327,6 +330,7 @@
       </select>
       <span class="cyslot"></span>
     </div>
+    <div class="unit">단위: 톤</div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
 
@@ -344,6 +348,7 @@
       <button class="chip" data-f="cat">품목별</button>
       <button class="chip" data-f="all">전체</button>
     </div>
+    <div class="unit">단위: 톤</div>
     <div class="tbl-wrap"><table id="cmpTable"></table></div>
   </section>
 </main>
@@ -750,7 +755,7 @@ window.QUOTA_CATALOG = {
   function setData() {
     data = base();
     if (!state.noCarry || !carryDue() || !carryDone()) return;
-    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0, cut: o.carriedIn }]));
+    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0 }]));
   }
   const loaded = {};         // closed quarters read so far, by start date
   const isPast = () => past !== null;
@@ -939,8 +944,6 @@ window.QUOTA_CATALOG = {
   const nextQ = () => quarterLabel(new Date(Date.parse(past.end) + 864e5).toISOString());
   // the quota of a quarter = its own volume + what was carried over from the quarter before
   const quotaParts = (o) => o.carriedIn >= 0.5 ? `${nf(o.quota - o.carriedIn)} + 이월 ${nf(o.carriedIn)}` : "";
-  // the line under a number; without the carry-over an empty line keeps the row as high as before
-  const partsLine = (o, text) => quotaParts(o) ? `<div class="ln">${text}</div>` : o.cut >= 0.5 ? `<div class="ln">&nbsp;</div>` : "";
   const statusVar = { OK: "ok", Watch: "watch", Critical: "crit", Exhausted: "exh" };
   function pbar(o, c) {
     const usedP = Math.min(c.used / o.quota * 100 || 0, 100);
@@ -979,13 +982,12 @@ window.QUOTA_CATALOG = {
   });
 
   // ---------- Türkiye overview ----------
-  function trCell(o, sep) {
-    const s = sep ? " sep" : "";
-    if (!o) return `<td class="${s}" colspan="3"><span class="badge s-None">쿼터 없음</span></td>`;
+  // quota of the quarter, volume carried over into it and their total; one column when nothing can be carried over
+  const carryCell = (o) => `<td class="num">${state.noCarry || !carryDone() ? "–" : nf(o.carriedIn || 0)}</td>`;
+  const quotaCells = (o) => carryDue() ? `<td class="num">${nf(o.quota - (o.carriedIn || 0))}</td>${carryCell(o)}<td class="num"><b>${nf(o.quota)}</b></td>` : `<td class="num">${nf(o.quota)}</td>`;
+  function trCell(o) {
     const k = calc(o);
-    return `<td class="util${s}">${pbar(o, k)}<b class="c-${k.status}">${pf(k.util)}</b></td>
-      <td class="num cell"><b>${nf(o.balance)}</b><div class="ln">/ ${nf(o.quota)} t</div>${partsLine(o, `(${quotaParts(o)})`)}${isPast() && o.moved >= 0.5 ? `<div class="ln">${nextQ()}로 이월 ${nf(o.moved)}</div>` : ""}</td>
-      <td class="cell">${badge(o, k)}<div class="ln"><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${o.orderNo} ↗</a></div>${isPast() && o.exhaustedOn ? `<div class="ln">${fmtDate(o.exhaustedOn)} 소진</div>` : ""}</td>`;
+    return `${quotaCells(o)}<td class="num">${nf(o.balance)}</td><td class="num"><b class="c-${k.status}">${pf(k.util)}</b></td>`;
   }
   function drawTurkiye() {
     const rows = cats.map(([c]) => ({ c, own: trOwn(c), bk: trBackup(c) }));
@@ -998,16 +1000,17 @@ window.QUOTA_CATALOG = {
       if (f === "avail") return r.own && calc(r.own).status !== "Exhausted";
       return true;
     });
+    const due = carryDue(), n = due ? 5 : 3;
+    const cols = (sep) => `<th class="nosort num${sep}">쿼터</th>${due ? `<th class="nosort num">이월</th><th class="nosort num">합계</th>` : ""}<th class="nosort num">${isPast() ? "미사용" : "잔량"}</th><th class="nosort num">소진율</th>`;
     const head = `<thead>
-      <tr><th class="nosort" rowspan="2">품목</th><th class="grp own sep" colspan="3">튀르키예 쿼터</th><th class="grp sep" colspan="4">튀르키예가 쓸 수 있는 예비 쿼터</th></tr>
-      <tr><th class="nosort sep">소진율</th><th class="nosort num">${isPast() ? "미사용" : "잔량"} (t)</th><th class="nosort">상태</th>
-          <th class="nosort sep">종류</th><th class="nosort">소진율</th><th class="nosort num">${isPast() ? "미사용" : "잔량"} (t)</th><th class="nosort">상태</th></tr></thead>`;
+      <tr><th class="nosort" rowspan="2">품목</th><th class="grp own sep" colspan="${n}">튀르키예 쿼터</th><th class="grp sep" colspan="${n + 1}">튀르키예가 쓸 수 있는 예비 쿼터</th></tr>
+      <tr>${cols(" sep")}<th class="nosort sep">종류</th>${cols("")}</tr></thead>`;
     const body = shown.length ? shown.map((r) => `<tr class="row" data-cat="${r.c}">
         <td class="prod"><b>${r.c} · ${esc(catInfo[r.c].en)}</b><span>원산지 ${Object.values(data).filter((o) => o.cat === r.c).length}개 · 품목 보기 →</span></td>
-        ${trCell(r.own, true)}
+        ${r.own ? trCell(r.own).replace('"num"', '"num sep"') : `<td class="sep" colspan="${n}"><span class="badge s-None">쿼터 없음</span></td>`}
         <td class="sep">${r.bk ? esc(shortOrigin(r.bk.origin)) : "–"}</td>
-        ${r.bk ? trCell(r.bk, false) : `<td colspan="3">–</td>`}
-      </tr>`).join("") : `<tr><td class="empty" colspan="8">조건에 맞는 품목이 없습니다.</td></tr>`;
+        ${r.bk ? trCell(r.bk) : `<td colspan="${n}">–</td>`}
+      </tr>`).join("") : `<tr><td class="empty" colspan="${2 + 2 * n}">조건에 맞는 품목이 없습니다.</td></tr>`;
     $("trTable").innerHTML = head + `<tbody>${body}</tbody>`;
   }
 
@@ -1064,11 +1067,13 @@ window.QUOTA_CATALOG = {
     { key: "cat", label: "품목" },
     { key: "origin", label: "원산지" },
     { key: "orderNo", label: "쿼터 번호" },
-    { key: "quota", label: "쿼터 (t)", num: true },
-    { key: "used", label: "사용 (t)", num: true },
-    { key: "awaiting", label: "배정 대기 (t)", num: true },
-    { key: "balance", label: "잔량 (t)", num: true },
-    { key: "moved", label: "다음 분기로 이월 (t)", num: true, past: true },
+    { key: "own", label: "쿼터", num: true, carry: true },
+    { key: "carriedIn", label: "이월", num: true, carry: true },
+    { key: "quota", label: "합계", num: true },
+    { key: "used", label: "사용", num: true },
+    { key: "awaiting", label: "배정 대기", num: true },
+    { key: "balance", label: "잔량", num: true },
+    { key: "moved", label: "다음 분기로 이월", num: true, past: true },
     { key: "util", label: "소진율" },
     { key: "status", label: "상태" },
     { key: "allocationDate", label: "마지막 배정" }
@@ -1076,6 +1081,7 @@ window.QUOTA_CATALOG = {
   function sortVal(o, key) {
     const k = calc(o);
     if (key === "used") return k.used;
+    if (key === "own") return o.quota - (o.carriedIn || 0);
     if (key === "util") return k.util;
     if (key === "status") return STATUS_ORDER[k.status] * 1000 + k.util;
     if (key === "cat") return catInfo[o.cat].idx;
@@ -1083,8 +1089,8 @@ window.QUOTA_CATALOG = {
     return o[key] ?? "";
   }
   function tableHtml(list, sort, showCat) {
-    const cols = COLS.filter((c) => (showCat || c.key !== "cat") && (isPast() ? c.key !== "awaiting" : !c.past))
-      .map((c) => !isPast() ? c : c.key === "balance" ? { ...c, label: "미사용 (t)" } : c.key === "moved" ? { ...c, label: `${nextQ()}로 이월 (t)` } : c.key === "allocationDate" ? { ...c, label: "소진일" } : c);
+    const cols = COLS.filter((c) => (showCat || c.key !== "cat") && (isPast() ? c.key !== "awaiting" : !c.past) && (carryDue() || !c.carry))
+      .map((c) => c.key === "quota" && !carryDue() ? { ...c, label: "쿼터" } : !isPast() ? c : c.key === "balance" ? { ...c, label: "미사용" } : c.key === "moved" ? { ...c, label: `${nextQ()}로 이월` } : c.key === "allocationDate" ? { ...c, label: "소진일" } : c);
     const sorted = [...list].sort((a, b) => {
       const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
       return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
@@ -1098,7 +1104,9 @@ window.QUOTA_CATALOG = {
         cat: `<td>${o.cat}</td>`,
         origin: `<td class="org">${esc(originName(o.origin))}${tag}</td>`,
         orderNo: `<td><a href="${taricUrl(o.orderNo)}" target="_blank" rel="noopener">${o.orderNo}</a></td>`,
-        quota: `<td class="num cell">${nf(o.quota)}${partsLine(o, quotaParts(o))}</td>`,
+        own: `<td class="num">${nf(o.quota - (o.carriedIn || 0))}</td>`,
+        carriedIn: carryCell(o),
+        quota: `<td class="num">${carryDue() ? `<b>${nf(o.quota)}</b>` : nf(o.quota)}</td>`,
         used: `<td class="num">${nf(k.used)}</td>`,
         awaiting: `<td class="num">${nf(o.awaiting)}</td>`,
         balance: `<td class="num">${nf(o.balance)}</td>`,
@@ -1160,9 +1168,11 @@ window.QUOTA_CATALOG = {
     });
     const bad = rows.filter((x) => Math.abs(x.diff) >= 0.5), sum = (k) => rows.reduce((t, x) => t + (x[k] || 0), 0);
     $("cmpTitle").textContent = `${quarterLabel(q.start)} → ${next} 이월`;
+    // the EU quota still shows exactly this volume after the carry-over: it came back too late to be moved (Reg. 2026/2819 Art. 3(3))
+    const late = done && bad.length && bad.every((x) => Math.abs(x.diff - x.o.closingBalance) < 0.5);
     $("cmpSum").innerHTML = `<div><span>우리 계산 (쿼터 − 사용)</span><b>${nf(sum("ours"))} t</b></div>
       <div><span>EU가 이월한 물량</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "이월 없음" : "이월 전"}</b></div>
-      ${done ? `<div><span>차이</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length}건` : `${rows.length}건 모두 일치`}</b></div>` : ""}`;
+      ${done ? `<div><span>차이</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length}건` : `${rows.length}건 모두 일치`}</b></div>${late ? "<div><span>추정 이유</span><b>전분기 잔량 이월 반영, 이후 배정된 쿼터물량 취소</b></div>" : ""}` : ""}`;
     const view = state.cmpView === "diff" && !bad.length ? "cat" : state.cmpView;
     $("cmpChips").querySelectorAll(".chip").forEach((x) => {
       x.classList.toggle("on", x.dataset.f === view);
@@ -1172,14 +1182,14 @@ window.QUOTA_CATALOG = {
     const cells = (ours, eu, diff) => `<td class="num">${nf(ours)}</td><td class="num">${done ? nf(eu) : "–"}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td>`;
     const line = ({ o, ours, eu, diff }) => `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td>${cells(ours, eu, diff)}</tr>`;
     if (view === "cat") {
-      $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort" colspan="2">품목</th><th class="nosort num">우리 계산 (t)</th><th class="nosort num">EU 이월 (t)</th><th class="nosort num">차이 (t)</th></tr></thead><tbody>${q.cats.map(([c]) => {
+      $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort" colspan="2">품목</th><th class="nosort num">우리 계산</th><th class="nosort num">EU 이월</th><th class="nosort num">차이</th></tr></thead><tbody>${q.cats.map(([c]) => {
         const own = rows.filter((x) => x.o.cat === c), t = (k) => own.reduce((s, x) => s + (x[k] || 0), 0), open = state.cmpOpen.has(c);
         return `<tr class="row cmp-cat${open ? " open" : ""}" data-cat="${c}" tabindex="0" aria-expanded="${open}"><td>${c}</td><td colspan="2"><b>${esc((catInfo[c] || {}).en || c)}</b></td>${cells(t("ours"), t("eu"), t("diff"))}</tr>${open ? own.sort(byDiff).map(line).join("").replaceAll('<tr class="', '<tr class="sub ') : ""}`;
       }).join("")}</tbody>`;
       return;
     }
     const list = (view === "all" ? rows : bad).sort(byDiff);
-    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort">원산지</th><th class="nosort">쿼터 번호</th><th class="nosort num">우리 계산 (t)</th><th class="nosort num">EU 이월 (t)</th><th class="nosort num">차이 (t)</th></tr></thead><tbody>${list.map(line).join("")}</tbody>`;
+    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort">원산지</th><th class="nosort">쿼터 번호</th><th class="nosort num">우리 계산</th><th class="nosort num">EU 이월</th><th class="nosort num">차이</th></tr></thead><tbody>${list.map(line).join("")}</tbody>`;
   }
   async function openCompare(start) {
     if (!start) return;
