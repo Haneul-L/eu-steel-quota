@@ -71,8 +71,12 @@ def put_history(hist, fetched, catalog):
         if it["error"] or it["periodStart"] != hist["start"]:
             continue
         cat, origin = catalog[it["orderNo"]]
+        # our own figure: the last balance read before TARIC moves the unused volume to the next quarter
+        ours = (hist["items"].get(it["orderNo"]) or {}).get("ours")
+        if not it["transferredOut"]:
+            ours = {"balance": it["balance"], "allocationDate": it["allocationDate"], "at": it["fetchedAt"]}
         hist["items"][it["orderNo"]] = {"orderNo": it["orderNo"], "cat": cat, "origin": origin,
-                                        **{k: it[k] for k in HISTORY_KEYS}}
+                                        **{k: it[k] for k in HISTORY_KEYS}, **({"ours": ours} if ours else {})}
 
 
 def update_previous_quarter(catalog, start):

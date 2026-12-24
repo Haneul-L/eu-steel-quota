@@ -39,7 +39,19 @@
   .run{margin-right:16px;color:var(--gold-2) !important;border:0;background:transparent;padding:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   .run:hover{color:#fff !important}
   .run:disabled{text-decoration:none;cursor:progress}
-  .qsw{display:inline-flex;align-items:center;margin:0 -12px 0 auto;color:var(--navy)}
+  .qsw{display:inline-flex;align-items:center;color:var(--navy)}
+  .qbox{margin:4px -12px 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .cysw{display:flex;gap:10px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap}
+  .cysw button{border:0;background:transparent;padding:0;font:inherit;color:var(--muted);cursor:pointer}
+  .cysw button.on{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+  .cysw button:disabled{opacity:.45;cursor:default}
+  .cmp{display:flex;gap:14px 44px;flex-wrap:wrap;margin-bottom:16px}
+  .cmp span{display:block;font-size:12px;color:var(--muted)}
+  .cmp b{font-size:20px;color:var(--navy)}
+  .cmp b.bad,td.bad{color:var(--crit);font-weight:700}
+  select.title{appearance:none;border:0;border-radius:6px;padding:0 30px 0 0;font-size:24px;font-weight:700;letter-spacing:-.4px;line-height:36px;color:var(--navy);cursor:pointer;field-sizing:content;max-width:100%;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23B8892B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 6px center}
+  select.title option{font-size:14px;font-weight:400;color:var(--text)}
   .qsw b{position:relative;min-width:150px;text-align:center;font-size:20px;line-height:24px;white-space:nowrap}
   .qsw b small{position:absolute;left:0;right:0;bottom:100%;font-size:12px;line-height:15px;font-weight:500;color:var(--muted)}
   .qsw button{border:0;background:transparent;color:var(--gold);font:inherit;font-size:32px;line-height:24px;height:32px;padding:0 12px 7px;cursor:pointer}
@@ -55,7 +67,7 @@
   .tabs button{flex:1;min-width:120px;border:0;background:transparent;padding:10px 12px;border-radius:9px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
   .tabs button.on{background:#fff;color:var(--wine);font-weight:800;box-shadow:0 1px 3px rgba(134,10,30,.15)}
 
-  .sec-head{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+  .sec-head{display:flex;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
   h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.4px;color:var(--navy)}
   .meta{color:var(--muted);font-size:12px;margin:8px 0 16px}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -158,17 +170,12 @@
   .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
   .filters input[type=search]{flex:1;min-width:220px}
 
-  .help{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .help h4{margin:0 0 8px;font-size:15px;color:var(--wine)}
-  .help ul{margin:0;padding-left:18px;color:#3a4250}
-  .help li{margin-bottom:5px}
   code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:12.5px}
 
   footer{color:var(--muted);font-size:12px;text-align:center;padding:34px 0 40px}
   .hidden{display:none!important}
 
   @media (max-width:760px){
-    .help{grid-template-columns:1fr}
     .hrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}
     .hrow .bar{grid-column:1/-1;grid-row:2}
     .hrow .vol{grid-column:1/-1}
@@ -177,7 +184,9 @@
     .hdr-side{display:contents}
     .hdr-meta{width:100%;margin-top:14px}
     .brand h1{font-size:28px;line-height:34px;white-space:nowrap}
-    .qsw{margin:14px 0 0 -12px}
+    .qbox{margin:14px 0 0 -12px;align-items:flex-start}
+    .cysw{margin-left:12px}
+    select.title{font-size:21px}
     h2{font-size:21px}
   }
 </style>
@@ -197,14 +206,13 @@
   <div class="notice warn hidden" id="globalNotice"></div>
 
   <div class="notice warn hidden" id="runNotice" role="status"></div>
-  <div class="notice hidden" id="pastNotice"></div>
 
   <nav class="tabs" id="tabs">
     <button data-tab="turkiye">튀르키예 현황</button>
     <button data-tab="country">국가별</button>
     <button data-tab="category">품목별</button>
     <button data-tab="all">전체 쿼터</button>
-    <button data-tab="help">보는 방법</button>
+    <button data-tab="compare">분기 대조</button>
   </nav>
 
   <!-- Türkiye overview -->
@@ -217,7 +225,10 @@
         <button class="btn liveonly" id="trRefresh">↻ 새로고침</button>
         <a class="btn ghost liveonly" id="exportBtn" href="/api/export_en">⬇ 공유용 파일</a>
       </div>
-      <span class="qsw" id="quarterSw" role="group" aria-label="쿼터 분기"></span>
+      <div class="qbox" id="quarterBox">
+        <span class="qsw" id="quarterSw" role="group" aria-label="쿼터 분기"></span>
+        <span class="cysw hidden" id="carrySw" role="group"><span>전분기 잔량 이월</span><button data-c="0">반영 전</button><button data-c="1">반영</button></span>
+      </div>
     </div>
     <div class="meta" id="trMeta"></div>
     <div class="chips" id="trChips">
@@ -233,10 +244,9 @@
   <section id="tab-country" class="hidden">
     <div class="sec-head">
       <div>
-        <h2 id="ctryTitle"></h2>
+        <h2><select class="title" id="countrySel" aria-label="국가 선택"></select></h2>
       </div>
       <div class="controls">
-        <select id="countrySel" aria-label="국가 선택"></select>
         <button class="btn liveonly" id="ctryRefresh">↻ 새로고침</button>
       </div>
     </div>
@@ -309,65 +319,19 @@
   </section>
 
   <!-- Guide -->
-  <section id="tab-help" class="hidden">
-    <div class="sec-head"><div><h2>화면 보는 방법</h2></div></div>
-    <div class="help" style="margin-top:14px">
-      <div class="card">
-        <h4>숫자의 뜻</h4>
-        <ul>
-          <li><b>쿼터</b>: 이번 분기 물량(TARIC의 Amount), 톤 단위. 지난 분기에서 이월된 물량이 있으면 원래 쿼터와 나눠 보여줍니다: <b>60,153 + 이월 2,025</b>.</li>
-          <li><b>잔량</b>: 남은 물량. <b>사용</b> = 쿼터 − 잔량.</li>
-          <li><b>배정 대기</b>: 배정을 기다리는 신청 물량. TARIC의 참고 수치이며 확정값이 아닙니다.</li>
-          <li><b>소진율</b> = (사용 + 배정 대기) ÷ 쿼터. 대기 물량이 모두 배정된다고 본 보수적인 수치입니다.</li>
-          <li>TARIC은 보통 영업일마다 한 번 배정 결과를 갱신합니다.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>상태</h4>
-        <ul>
-          <li><b class="c-OK">여유</b>: 80% 미만. 쿼터가 남아 있습니다.</li>
-          <li><b class="c-Watch">주의</b>: 80~90%. 선적 시기를 신중히 정하세요.</li>
-          <li><b class="c-Critical">임박</b>: 90~100%. 며칠 안에 소진될 수 있습니다.</li>
-          <li><b class="c-Exhausted">소진</b>: 100% 이상이거나 잔량 없음. 다른 쿼터를 쓸 수 없으면 쿼터 초과 관세 50%가 붙습니다(규정 (EU) 2026/1384, 2026년 7월 1일부터. 이전에는 25%). 새 물량은 다음 분기에 열립니다.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>튀르키예 쿼터와 예비 쿼터</h4>
-        <ul>
-          <li><b style="color:var(--tr)">와인색 행</b>(크림색 바탕) = 튀르키예 전용 쿼터 또는 튀르키예가 쓸 수 있는 다른 쿼터.</li>
-          <li>튀르키예 전용 쿼터가 있는 품목의 예비 쿼터는 <b>FTA 쿼터 – CSQ</b>입니다(국가별 쿼터를 다 쓴 뒤 쓰는 공동 물량).</li>
-          <li>튀르키예 전용 쿼터가 없는 품목의 예비 쿼터는 <b>FTA 쿼터 – 기타 국가</b>입니다.</li>
-          <li>실제로 어떤 잔여 쿼터가 적용되는지는 규정과 원산지 기준에 따라 다르니, 결정 전에 TARIC에서 꼭 확인하세요.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>지난 분기와 자동 확인</h4>
-        <ul>
-          <li>오른쪽 위 <b>‹ ›</b>로 분기를 넘깁니다. 분기가 끝나면 자동으로 추가됩니다. 기록은 규정 (EU) 2026/1457이 처음 적용된 2026년 3분기부터 있습니다.</li>
-          <li>분기가 끝나면 TARIC은 안 쓴 물량을 다음 분기로 넘기고 잔량을 0으로 바꿉니다. 이 화면은 넘긴 물량을 되돌려 <b>미사용</b> = 마감 잔량 + 이월 물량, <b>소진율</b> = 사용 ÷ 쿼터로 계산합니다.</li>
-          <li>이월은 같은 연간 기간(7월 1일 ~ 다음 해 6월 30일) 안에서만 되며, 2분기에서 3분기로는 되지 않습니다.</li>
-          <li><b>이월 대조</b>: 지난 분기에서 나간 물량과 다음 분기에 더해진 물량을 쿼터마다 비교해 탭 위에 결과를 보여줍니다.</li>
-          <li><b>재확인</b>: 새로고침할 때마다 튀르키예 쿼터 전부와 다른 40건을 TARIC에서 한 번 더 읽습니다. 하나라도 다르면 전체를 다시 읽습니다.</li>
-          <li><b>소진일</b>: TARIC이 발표한, 쿼터가 바닥난 수입일입니다.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>국가별 화면</h4>
-        <ul>
-          <li>품목마다 고른 국가의 전용 쿼터를 보여줍니다.</li>
-          <li>전용 쿼터가 없는 품목은 잔여 쿼터를 보여줍니다. 튀르키예와 한국은 <b>FTA 쿼터 – 기타 국가</b>, 그 외 국가는 <b>기타 국가</b> 쿼터입니다.</li>
-          <li>어떤 잔여 쿼터가 적용되는지는 국가와 원산지 기준에 따라 다르니 TARIC에서 확인하세요.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>자료 출처와 갱신</h4>
-        <ul>
-          <li>EU TARIC의 공개 쿼터 페이지 자료입니다. 쿼터 번호를 누르면 공식 페이지가 열립니다.</li>
-          <li>화면 위쪽에 TARIC에서 마지막으로 새로 받은 실제 시각이 나옵니다(모두 이스탄불 시각). 탭을 열거나 "새로고침"을 누르면 그 탭의 쿼터를 TARIC에서 바로 조회하고, 시각도 그 탭 기준으로 나옵니다. "전체 쿼터" 탭은 단추를 눌러야 전부 조회합니다(20초쯤). TARIC에 연결되지 않으면 마지막으로 저장된 값을 보여줍니다. 내려받은 파일은 그 시점의 사본이라 저절로 바뀌지 않습니다.</li>
-          <li>쿼터 목록과 기준 물량: 규정 (EU) 2026/1457 부속서 I (2026년 7월 1일 ~ 12월 31일). 2027년 1월부터는 새 배정이 필요하며, 그때 이 목록도 바꿔야 합니다.</li>
-        </ul>
+  <section id="tab-compare" class="hidden">
+    <div class="sec-head">
+      <div>
+        <h2 id="cmpTitle"></h2>
       </div>
     </div>
+    <div class="meta" id="cmpMeta"></div>
+    <div class="card cmp" id="cmpSum"></div>
+    <div class="chips" id="cmpChips">
+      <button class="chip on" data-f="diff">다른 것만</button>
+      <button class="chip" data-f="all">전체</button>
+    </div>
+    <div class="tbl-wrap"><table id="cmpTable"></table></div>
   </section>
 </main>
 
@@ -736,7 +700,9 @@ window.QUOTA_CATALOG = {
     set(k, v) { try { localStorage.setItem("euq-en." + k, v); } catch {} }
   };
   const state = {
-    tab: store.get("tab", "turkiye"),
+    tab: store.get("tab", "turkiye").replace("help", "compare"),
+    noCarry: false,          // true: figures without the volume carried over from the previous quarter
+    cmp: null, cmpAll: false,   // Quarter Check: closed quarter on screen, all orders or only the different ones
     country: store.get("country", "Türkiye"),
     category: store.get("category", "1A"),
     trFilter: "all",
@@ -753,6 +719,15 @@ window.QUOTA_CATALOG = {
   let data = current;        // what is on screen: the current quarter, or past.data
   let quarters = [];         // starts of the closed quarters that are saved
   let past = null;           // the closed quarter on screen { start, end, updatedAt, carry, cats, data }
+  const base = () => (past ? past.data : current);
+  // carry-over runs only within an annual period (1 July – 30 June), so nothing is carried into Q3
+  const carryDue = () => (past ? past.start : state.start).slice(5, 7) !== "07";
+  const carryDone = () => Object.values(base()).some((o) => o.carriedIn > 0);
+  function setData() {
+    data = base();
+    if (!state.noCarry || !carryDue() || !carryDone()) return;
+    data = Object.fromEntries(Object.entries(data).map(([no, o]) => [no, { ...o, quota: o.quota - (o.carriedIn || 0), balance: o.balance - (o.carriedIn || 0), carriedIn: 0 }]));
+  }
   const loaded = {};         // closed quarters read so far, by start date
   const isPast = () => past !== null;
   CAT.orders.forEach(([orderNo, cat, origin, quota, balance, awaiting, alloc]) => {
@@ -794,17 +769,15 @@ window.QUOTA_CATALOG = {
     }
     quarters = quarters.filter((q) => q < state.start).sort();
   }
+  async function loadQuarter(start) {
+    if (loaded[start]) return loaded[start];
+    const r = await fetch(`../data/history/${start}.json`, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return readQuarter(await r.json());
+  }
   async function showQuarter(start) {
-    let q = null;
-    if (start !== state.start) {
-      q = loaded[start];
-      if (!q) {
-        const r = await fetch(`../data/history/${start}.json`, { cache: "no-store" });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        q = readQuarter(await r.json());
-      }
-    }
-    past = q; data = q ? q.data : current;
+    const q = start === state.start ? null : await loadQuarter(start);
+    past = q; setData();
     setCats(q ? q.cats : CAT.categories);
     fillLists();
     switchTab(state.tab);
@@ -822,10 +795,10 @@ window.QUOTA_CATALOG = {
     return { used, util, status };
   }
 
-  const nf = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d });
+  const nf = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d }).replace(/^-0$/, "0");
   const pf = (v) => v.toFixed(1) + "%";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const taricUrl = (no) => `https://ec.europa.eu/taxation_customs/dds2/taric/quota_tariff_details.jsp?Code=${no.replace(".", "")}&Lang=en&StartDate=${isPast() ? past.start : state.start}`;
+  const taricUrl = (no, start) => `https://ec.europa.eu/taxation_customs/dds2/taric/quota_tariff_details.jsp?Code=${no.replace(".", "")}&Lang=en&StartDate=${start || (isPast() ? past.start : state.start)}`;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmtDate = (iso) => { if (!iso) return "–"; const [y, m, d] = iso.slice(0, 10).split("-"); return `${y}.${+m}.${+d}`; };
   const fmtTime = (iso) => { if (!iso) return "–"; const d = new Date(new Date(iso).getTime() + 3 * 36e5); return `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}.${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };   // always Istanbul time (UTC+3)
@@ -901,7 +874,7 @@ window.QUOTA_CATALOG = {
       state.partial = j.failed ? `${j.success + j.failed}건 중 ${j.success}건만 갱신됨` : "";
       return j.updatedAt || null;
   }
-  function metaEl() { return $({ turkiye: "trMeta", country: "ctryMeta", category: "catMeta", all: "allMeta" }[state.tab] || "trMeta"); }
+  function metaEl() { return $({ turkiye: "trMeta", country: "ctryMeta", category: "catMeta", all: "allMeta", compare: "cmpMeta" }[state.tab] || "trMeta"); }
   function setNotice(kind, html) { metaEl().innerHTML = `<div class="notice ${kind}">${html}</div>`; }
 
   async function refresh(orderNos, label) {
@@ -986,7 +959,6 @@ window.QUOTA_CATALOG = {
   function renderCountry() {
     const c = state.country;
     const picks = pickOrders(c);
-    $("ctryTitle").textContent = `${originName(c)} 쿼터`;
     if (!state.loading && !$("ctryMeta").querySelector(".notice")) $("ctryMeta").textContent = "";
 
     const W = 100 / 110;      // the quota takes 100/110 of the width, so use above 100% stays visible
@@ -1115,37 +1087,69 @@ window.QUOTA_CATALOG = {
     $("allTable").innerHTML = tableHtml(list, state.allSort, true);
   }
 
+  // ---------- quarter check: unused volume by our calculation against the volume TARIC carried over ----------
+  function renderCompare() {
+    const q = loaded[state.cmp];
+    ["cmpSum", "cmpChips"].forEach((id) => $(id).classList.toggle("hidden", !q));
+    if (!q) { $("cmpTitle").textContent = "분기 대조"; $("cmpTable").innerHTML = ""; return; }
+    const next = quarterLabel(new Date(Date.parse(q.end) + 864e5).toISOString());
+    const noCarry = q.end.slice(5, 7) === "06", done = Object.values(q.data).some((o) => o.moved > 0);
+    const added = Object.fromEntries(((q.carry || {}).differences || []).map((d) => [d.orderNo, d.added]));
+    const idx = Object.fromEntries(q.cats.map((c, i) => [c[0], i]));
+    const rows = Object.values(q.data).map((o) => {
+      // the balance we saved before the carry-over; if volume was allocated after that, Quota − Used from the closed quarter
+      const ours = o.ours && o.ours.allocationDate === o.allocationDate ? o.ours.balance : o.balance;
+      const eu = done ? added[o.orderNo] ?? o.moved : null;
+      return { o, ours, eu, diff: done ? ours - eu : 0 };
+    });
+    const bad = rows.filter((x) => Math.abs(x.diff) >= 0.5), sum = (k) => rows.reduce((t, x) => t + (x[k] || 0), 0);
+    $("cmpTitle").textContent = `${quarterLabel(q.start)} → ${next} 이월`;
+    $("cmpSum").innerHTML = `<div><span>우리 계산 (쿼터 − 사용)</span><b>${nf(sum("ours"))} t</b></div>
+      <div><span>EU가 이월한 물량</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "이월 없음" : "이월 전"}</b></div>
+      ${done ? `<div><span>차이</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length}건` : `${rows.length}건 모두 일치`}</b></div>` : ""}`;
+    $("cmpChips").classList.toggle("hidden", !bad.length);
+    const list = (state.cmpAll || !bad.length ? rows : bad).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || idx[a.o.cat] - idx[b.o.cat]);
+    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">품목</th><th class="nosort">원산지</th><th class="nosort">쿼터 번호</th><th class="nosort num">우리 계산 (t)</th><th class="nosort num">EU 이월 (t)</th><th class="nosort num">차이 (t)</th></tr></thead><tbody>${list.map(({ o, ours, eu, diff }) =>
+      `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td><td class="num">${nf(ours)}</td><td class="num">${nf(eu)}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td></tr>`).join("")}</tbody>`;
+  }
+  async function openCompare(start) {
+    if (!start) return;
+    try { await loadQuarter(start); state.cmp = start; $("cmpMeta").innerHTML = ""; }
+    catch (err) { $("cmpMeta").innerHTML = `<div class="notice err">${quarterLabel(start)} 자료를 불러오지 못했습니다: ${esc(err.message)}</div>`; }
+    render();
+  }
+
   function renderQuarter() {
-    const p = isPast();
-    const all = [...quarters, state.start], at = all.indexOf(p ? past.start : state.start);
+    const cmp = state.tab === "compare", p = isPast();
+    const all = cmp ? quarters : [...quarters, state.start], at = all.indexOf(cmp ? state.cmp : p ? past.start : state.start);
     const arrow = (q, sign, label) => `<button data-q="${q || ""}" aria-label="${label}" title="${q ? quarterLabel(q) : ""}"${q ? "" : " disabled"}>${sign}</button>`;
-    $("quarterSw").innerHTML = arrow(all[at - 1], "‹", "이전 분기")
-      + `<b aria-live="polite"><small>${p ? "최종" : "현재"}</small>${quarterLabel(all[at])}</b>` + arrow(all[at + 1], "›", "다음 분기");
-    $("pastNotice").classList.toggle("hidden", !p);
-    if (p) {
-      const c = past.carry;
-      const chk = !c ? "" : !c.moved ? past.end.slice(5, 7) === "06" ? `7월 1일에 새 연간 기간이 시작되어, 안 쓴 물량은 ${nextQ()}로 이월되지 않습니다.` : `TARIC이 안 쓴 물량을 아직 ${nextQ()}로 이월하지 않아, 숫자가 바뀔 수 있습니다.`
-        : c.differences.length ? `<b>이월 대조: ${c.checked}건 중 ${c.differences.length}건이 ${nextQ()}에 더해진 물량과 다릅니다</b> (${c.differences.slice(0, 8).map((x) => x.orderNo).join(", ")}${c.differences.length > 8 ? " …" : ""}). TARIC에서 확인하세요.`
-        : `이월 대조: ${c.checked}건 모두 ${nextQ()}에 더해진 물량과 일치합니다 (${fmtTime(c.checkedAt)}).`;
-      $("pastNotice").innerHTML = `<b>${quarterLabel(past.start)} 최종 결과</b> (${fmtDate(past.start)} ~ ${fmtDate(past.end)})${c && !c.moved ? "" : ` TARIC은 안 쓴 물량을 ${nextQ()}로 넘겨 이 분기 잔량을 0 가까이로 표시합니다. 여기서는 넘긴 물량을 되돌려 '미사용'으로 보여줍니다.`}<br>${chk}`;
-      $("pastNotice").className = "notice" + (c && c.moved && c.differences.length ? " warn" : "");
-    }
+    $("quarterSw").innerHTML = at < 0 ? "" : arrow(all[at - 1], "‹", "이전 분기")
+      + `<b aria-live="polite"><small>${p || cmp ? "최종" : "현재"}</small>${quarterLabel(all[at])}</b>` + arrow(all[at + 1], "›", "다음 분기");
+    const done = carryDone(), without = state.noCarry || !done;
+    $("carrySw").classList.toggle("hidden", cmp || !carryDue());
+    $("carrySw").querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("on", (b.dataset.c === "0") === without);
+      b.setAttribute("aria-pressed", (b.dataset.c === "0") === without);
+      b.disabled = b.dataset.c === "1" && !done;      // TARIC has not carried the volume over yet
+    });
     document.querySelectorAll(".nowonly").forEach((el) => el.classList.toggle("hidden", p));
     document.querySelectorAll(".liveonly").forEach((el) => el.classList.toggle("hidden", p || !state.live));
-    $("runBtn").classList.toggle("hidden", p || !state.web);
+    $("runBtn").classList.toggle("hidden", p || cmp || !state.web);
     $("chipAvail").textContent = p ? "튀르키예 쿼터 안 쓰고 남음" : "튀르키예 쿼터 남음";
   }
 
   function render(keepNotice) {
+    setData();
     renderQuarter();
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
-    ["turkiye", "country", "category", "all", "help"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
+    ["turkiye", "country", "category", "all", "compare"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
     const head = document.querySelector(`#tab-${state.tab} .sec-head`);
-    if (state.tab !== "help" && !head.contains($("quarterSw"))) head.append($("quarterSw"));   // the quarter sits on the title line of the open tab
+    if (!head.contains($("quarterBox"))) head.append($("quarterBox"));   // the quarter sits on the title line of the open tab
     if (state.tab === "turkiye") renderTurkiye();
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
     if (state.tab === "all") renderAll();
+    if (state.tab === "compare") renderCompare();
     if (state.web) showMode();
   }
 
@@ -1156,6 +1160,7 @@ window.QUOTA_CATALOG = {
     render();
     if (t === "category") autoFetchCategory();
     if (t === "country") autoFetchCountry();
+    if (t === "compare") openCompare(state.cmp || (isPast() ? past.start : quarters[quarters.length - 1]));
     autoRead();
   }
   function autoFetchCountry() {
@@ -1214,7 +1219,7 @@ window.QUOTA_CATALOG = {
     if (done) autoRead();      // the visitor may have opened another tab meanwhile
   }
   function autoRead() {
-    if (!state.web || isPast() || state.tab === "all" || state.tab === "help") return;
+    if (!state.web || isPast() || state.tab === "all" || state.tab === "compare") return;
     if (Date.now() - new Date(viewTime() || 0) > 10 * 60e3 && !tried.has(viewKey())) { if (!reading) tried.add(viewKey()); refreshNow(); }
   }
   const tried = new Set(), viewKey = () => [state.tab, state.tab === "country" && state.country, state.tab === "category" && state.category].join();
@@ -1225,9 +1230,20 @@ window.QUOTA_CATALOG = {
   $("langBtn").addEventListener("click", (e) => { e.currentTarget.hash = isPast() ? "q=" + past.start : ""; });
   $("quarterSw").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled || state.loading) return;
+    if (state.tab === "compare") { openCompare(b.dataset.q); return; }
     state.loading = true;
     showQuarter(b.dataset.q).catch((err) => setNotice("err", `${quarterLabel(b.dataset.q)} 자료를 불러오지 못했습니다: ${esc(err.message)}`))
       .finally(() => { state.loading = false; render(); });
+  });
+  $("carrySw").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    state.noCarry = b.dataset.c === "0"; render();
+  });
+  $("cmpChips").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    state.cmpAll = b.dataset.f === "all";
+    document.querySelectorAll("#cmpChips .chip").forEach((x) => x.classList.toggle("on", x === b));
+    renderCompare();
   });
   $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) switchTab(b.dataset.tab); });
   $("trChips").addEventListener("click", (e) => {
@@ -1307,7 +1323,7 @@ window.QUOTA_CATALOG = {
   }
 
   function showMode() {
-    const at = state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
+    const at = state.tab === "compare" && loaded[state.cmp] ? loaded[state.cmp].updatedAt : state.web ? (isPast() ? state.shownAt : (state.shownAt = viewTime())) : state.published;
     const asOf = fmtTime(dataAsOf(Object.values(current)));
     $("modeText").innerHTML = state.live ? "<b>실시간</b> · TARIC 연결됨"
       : state.published ? `<b>${fmtTime(at)}</b> (IST) · ${agoText(at)}${state.partial && !state.web ? " · " + state.partial : ""}`
@@ -1330,6 +1346,7 @@ window.QUOTA_CATALOG = {
     $("langSw").classList.toggle("hidden", !state.published);
     const wanted = location.hash.startsWith("#q=") ? location.hash.slice(3) : "";
     if (quarters.includes(wanted)) await showQuarter(wanted).catch(() => {});
+    if (state.tab === "compare") await openCompare(isPast() ? past.start : quarters[quarters.length - 1]);
     autoRead();
     if (!state.live) return;
     await loadLast();
