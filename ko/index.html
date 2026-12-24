@@ -1004,7 +1004,7 @@ window.QUOTA_CATALOG = {
     const due = carryDue(), n = due ? 5 : 3;
     const cols = (sep) => `<th class="nosort num${sep}">쿼터</th>${due ? `<th class="nosort num">이월</th><th class="nosort num">합계</th>` : ""}<th class="nosort num">${isPast() ? "미사용" : "잔량"}</th><th class="nosort num">소진율</th>`;
     const head = `<thead>
-      <tr><th class="nosort" rowspan="2">품목</th><th class="grp own sep" colspan="${n}">튀르키예 쿼터</th><th class="grp sep" colspan="${n + 1}">튀르키예가 쓸 수 있는 예비 쿼터</th></tr>
+      <tr><th class="nosort" rowspan="2">품목</th><th class="grp own sep" colspan="${n}">튀르키예 쿼터</th><th class="grp sep" colspan="${n + 1}">글로벌쿼터</th></tr>
       <tr>${cols(" sep")}<th class="nosort sep">종류</th>${cols("")}</tr></thead>`;
     const body = shown.length ? shown.map((r) => `<tr class="row" data-cat="${r.c}">
         <td class="prod"><b>${r.c} · ${esc(catInfo[r.c].en)}</b><span>원산지 ${Object.values(data).filter((o) => o.cat === r.c).length}개 · 품목 보기 →</span></td>
@@ -1046,7 +1046,7 @@ window.QUOTA_CATALOG = {
     const flags = [o.critical === "Yes" ? "TARIC 소진 임박 표시" : "", o.closedForDrawing === "Yes" ? "배정 신청 마감" : ""].filter(Boolean).join(" · ");
     return `<article class="oc ${originClass(o).cls}" id="card-${o.orderNo.replace(".", "")}">
       <div class="oc-h">
-        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(잔여 쿼터)</b>" : ""}</p></div>
+        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(글로벌쿼터)</b>" : ""}</p></div>
         <div>${badge(o, k)}</div>
       </div>
       <div class="big c-${k.status}">${pf(k.util)}<small>${isPast() ? "사용" : "사용 + 배정 대기"}</small></div>

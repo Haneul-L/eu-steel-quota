@@ -1003,7 +1003,7 @@ window.QUOTA_CATALOG = {
     const due = carryDue(), n = due ? 5 : 3;
     const cols = (sep) => `<th class="nosort num${sep}">Quota</th>${due ? `<th class="nosort num">Carried over</th><th class="nosort num">Total</th>` : ""}<th class="nosort num">${isPast() ? "Unused" : "Balance"}</th><th class="nosort num">Utilisation</th>`;
     const head = `<thead>
-      <tr><th class="nosort" rowspan="2">Category</th><th class="grp own sep" colspan="${n}">TÜRKİYE QUOTA</th><th class="grp sep" colspan="${n + 1}">BACKUP QUOTA USABLE BY TÜRKİYE</th></tr>
+      <tr><th class="nosort" rowspan="2">Category</th><th class="grp own sep" colspan="${n}">TÜRKİYE QUOTA</th><th class="grp sep" colspan="${n + 1}">GLOBAL QUOTA</th></tr>
       <tr>${cols(" sep")}<th class="nosort sep">Pool</th>${cols("")}</tr></thead>`;
     const body = shown.length ? shown.map((r) => `<tr class="row" data-cat="${r.c}">
         <td class="prod"><b>${r.c} · ${esc(catInfo[r.c].en)}</b><span>${Object.values(data).filter((o) => o.cat === r.c).length} origins — view category →</span></td>
@@ -1045,7 +1045,7 @@ window.QUOTA_CATALOG = {
     const flags = [o.critical === "Yes" ? "TARIC critical" : "", o.closedForDrawing === "Yes" ? "Closed for drawing" : ""].filter(Boolean).join(" · ");
     return `<article class="oc ${originClass(o).cls}" id="card-${o.orderNo.replace(".", "")}">
       <div class="oc-h">
-        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(residual quota)</b>" : ""}</p></div>
+        <div><h4>${o.cat} · ${esc(ci.en)}</h4><p>${esc(originName(o.origin))}${alt ? " <b style='color:var(--gold)'>(global quota)</b>" : ""}</p></div>
         <div>${badge(o, k)}</div>
       </div>
       <div class="big c-${k.status}">${pf(k.util)}<small>${isPast() ? "Used" : "Used + Awaiting"}</small></div>
