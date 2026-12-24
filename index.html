@@ -41,9 +41,12 @@
   .run:disabled{text-decoration:none;cursor:progress}
   .qsw{display:inline-flex;align-items:center;color:var(--navy)}
   .qbox{margin:4px -12px 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px}
-  .cysw{display:flex;gap:10px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap}
-  .cysw button{border:0;background:transparent;padding:0;font:inherit;color:var(--muted);cursor:pointer}
-  .cysw button.on{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+  .cysw{display:inline-flex;background:#E4E6EA;border-radius:99px;padding:3px;font-size:13px;line-height:18px;white-space:nowrap}
+  .cysw button{border:0;border-radius:99px;background:transparent;padding:5px 14px;font:inherit;color:var(--muted);cursor:pointer}
+  .cysw button.on{background:var(--navy);color:#fff;font-weight:700}
+  .bar-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap}
+  .cyslot{margin-left:auto}
+  .cyslot:empty,.cyslot:has(.hidden){display:none}
   .cysw button:disabled{opacity:.45;cursor:default}
   .cmp{display:flex;gap:14px 44px;flex-wrap:wrap;margin-bottom:16px}
   .cmp span{display:block;font-size:12px;color:var(--muted)}
@@ -128,8 +131,10 @@
   #trTable th.grp.own{color:var(--gold-2);background:var(--wine-2)}
   #trTable th.grp{background:var(--wine-2)}
   #trTable td.sep,#trTable th.sep{border-left:2px solid var(--line)}
-  #trTable tr.row{cursor:pointer}
-  #trTable tr.row:hover td{background:#F7F8FA}
+  #trTable tr.row,#cmpTable tr.row{cursor:pointer}
+  #cmpTable tr.sub td:first-child{color:transparent}
+  #cmpTable tr.sub td{background:#FAFBFC}
+  #trTable tr.row:hover td,#cmpTable tr.row:hover td{background:#F7F8FA}
   .prod b{display:block}
   .prod span{font-size:11.5px;color:var(--muted)}
   .cell b{font-variant-numeric:tabular-nums}
@@ -185,7 +190,7 @@
     .hdr-meta{width:100%;margin-top:14px}
     .brand h1{font-size:28px;line-height:34px;white-space:nowrap}
     .qbox{margin:14px 0 0 -12px;align-items:flex-start}
-    .cysw{margin-left:12px}
+    .cyslot{margin-left:0}
     select.title{font-size:21px}
     h2{font-size:21px}
   }
@@ -227,15 +232,17 @@
       </div>
       <div class="qbox" id="quarterBox">
         <span class="qsw" id="quarterSw" role="group" aria-label="Quota quarter"></span>
-        <span class="cysw hidden" id="carrySw" role="group"><span>Carry-over</span><button data-c="0">Before</button><button data-c="1">Included</button></span>
       </div>
     </div>
     <div class="meta" id="trMeta"></div>
+    <div class="bar-row">
     <div class="chips" id="trChips">
       <button class="chip on" data-f="all">All categories</button>
       <button class="chip" data-f="own">With Türkiye quota</button>
       <button class="chip" data-f="alert">Türkiye quota ≥80%</button>
       <button class="chip" data-f="avail" id="chipAvail">Türkiye quota still open</button>
+    </div>
+    <span class="cyslot"><span class="cysw hidden" id="carrySw" role="group"><button data-c="0">Before carry-over</button><button data-c="1">With carry-over</button></span></span>
     </div>
     <div class="tbl-wrap"><table id="trTable"></table></div>
   </section>
@@ -255,6 +262,7 @@
     <div class="card">
       <div class="card-h">
         <h3>Quota utilisation</h3>
+        <span class="cyslot"></span>
       </div>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>Below 80%</span>
@@ -284,10 +292,13 @@
         <button class="btn liveonly" id="catRefresh">↻ Refresh</button>
       </div>
     </div>
+    <div class="bar-row">
     <label class="cat-pick">
       <span>Select category</span>
       <select id="catSel" aria-label="Select category"></select>
     </label>
+    <span class="cyslot"></span>
+    </div>
     <div class="meta" id="catMeta"></div>
     <div class="tbl-wrap"><table id="catTable"></table></div>
   </section>
@@ -314,6 +325,7 @@
         <option value="Critical">Critical (90–100%)</option>
         <option value="Exhausted">Exhausted</option>
       </select>
+      <span class="cyslot"></span>
     </div>
     <div class="tbl-wrap"><table id="allTable"></table></div>
   </section>
@@ -329,6 +341,7 @@
     <div class="card cmp" id="cmpSum"></div>
     <div class="chips" id="cmpChips">
       <button class="chip on" data-f="diff">Different only</button>
+      <button class="chip" data-f="cat">By category</button>
       <button class="chip" data-f="all">All orders</button>
     </div>
     <div class="tbl-wrap"><table id="cmpTable"></table></div>
@@ -669,7 +682,18 @@ window.QUOTA_CATALOG = {
     ["09.9629","28","Other countries",7072.28,931.729,265.839,"2026-10-15"],
     ["09.9760","28","FTA Quota – Other countries",8489.22,6385.115,210.201,"2026-10-15"],
     ["09.9497","28","United Kingdom (to Northern Ireland)",190.57,190.57,0,""]
-  ]
+  ],
+  // Orders that exist only from this date: Commission Implementing Regulation (EU) 2026/2819, Annex I
+  // (all other order numbers stay the same; new volumes are read from TARIC)
+  next: {
+    from: "2027-01-01",
+    validity: ["2027-01-01", "2027-06-30"],
+    orders: [
+      ["09.9761","9","Brazil",387.33,387.33,0,""],
+      ["09.9762","27","Brazil",268.66,268.66,0,""],
+      ["09.9763","14","Brazil",119.88,119.88,0,""]
+    ]
+  }
 };
 
 </script>
@@ -701,7 +725,7 @@ window.QUOTA_CATALOG = {
   const state = {
     tab: store.get("tab", "turkiye").replace("help", "compare"),
     noCarry: false,          // true: figures without the volume carried over from the previous quarter
-    cmp: null, cmpAll: false,   // Quarter Check: closed quarter on screen, all orders or only the different ones
+    cmp: null, cmpView: "diff", cmpOpen: new Set(),   // Quarter Check: closed quarter on screen, view (diff, cat, all), opened categories
     country: store.get("country", "Türkiye"),
     category: store.get("category", "1A"),
     trFilter: "all",
@@ -729,11 +753,12 @@ window.QUOTA_CATALOG = {
   }
   const loaded = {};         // closed quarters read so far, by start date
   const isPast = () => past !== null;
-  CAT.orders.forEach(([orderNo, cat, origin, quota, balance, awaiting, alloc]) => {
+  const addOrder = ([orderNo, cat, origin, quota, balance, awaiting, alloc]) => {
     current[orderNo] = { orderNo, cat, origin, quota, balance, awaiting,
       allocationDate: alloc || null, taricUpdated: CAT.source.snapshotTaricUpdated,
       fetchedAt: null, source: "catalog", error: null };
-  });
+  };
+  CAT.orders.forEach(addOrder);
 
   function merge(it, source) {
     const o = current[it.orderNo];
@@ -866,7 +891,12 @@ window.QUOTA_CATALOG = {
       if (j.start < state.start) return null;
       if (j.start > state.start) {      // a new quarter has begun: start from empty, not from last quarter's figures
         state.start = j.start;
+        if (CAT.next && j.start >= CAT.next.from) {      // orders opened by the next regulation
+          CAT.next.orders.forEach(addOrder);
+          CAT.source.validity = CAT.next.validity;
+        }
         Object.keys(current).forEach((no) => { if (!j.items[no]) delete current[no]; });
+        showFoot();
       }
       Object.values(j.items || {}).forEach((it) => merge(it, "snapshot"));
       state.check = j.check || null;
@@ -1106,10 +1136,23 @@ window.QUOTA_CATALOG = {
     $("cmpSum").innerHTML = `<div><span>Our calculation (Quota − Used)</span><b>${nf(sum("ours"))} t</b></div>
       <div><span>Carried over by the EU</span><b>${done ? nf(sum("eu")) + " t" : noCarry ? "No carry-over" : "Not yet carried over"}</b></div>
       ${done ? `<div><span>Difference</span><b class="${bad.length ? "bad" : ""}">${bad.length ? `${nf(sum("diff"))} t · ${bad.length} orders` : `All ${rows.length} orders match`}</b></div>` : ""}`;
-    $("cmpChips").classList.toggle("hidden", !bad.length);
-    const list = (state.cmpAll || !bad.length ? rows : bad).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || idx[a.o.cat] - idx[b.o.cat]);
-    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort">Origin</th><th class="nosort">Order No.</th><th class="nosort num">Our calculation (t)</th><th class="nosort num">EU carry-over (t)</th><th class="nosort num">Difference (t)</th></tr></thead><tbody>${list.map(({ o, ours, eu, diff }) =>
-      `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td><td class="num">${nf(ours)}</td><td class="num">${nf(eu)}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td></tr>`).join("")}</tbody>`;
+    const view = state.cmpView === "diff" && !bad.length ? "cat" : state.cmpView;
+    $("cmpChips").querySelectorAll(".chip").forEach((x) => {
+      x.classList.toggle("on", x.dataset.f === view);
+      x.classList.toggle("hidden", x.dataset.f === "diff" && !bad.length);
+    });
+    const byDiff = (a, b) => Math.abs(b.diff) - Math.abs(a.diff) || idx[a.o.cat] - idx[b.o.cat];
+    const cells = (ours, eu, diff) => `<td class="num">${nf(ours)}</td><td class="num">${done ? nf(eu) : "–"}</td><td class="num${Math.abs(diff) >= 0.5 ? " bad" : ""}">${done ? nf(diff) : "–"}</td>`;
+    const line = ({ o, ours, eu, diff }) => `<tr class="${o.origin === TR ? "o-tr" : ""}"><td>${o.cat}</td><td class="org">${esc(originName(o.origin))}</td><td><a href="${taricUrl(o.orderNo, q.start)}" target="_blank" rel="noopener">${o.orderNo}</a></td>${cells(ours, eu, diff)}</tr>`;
+    if (view === "cat") {
+      $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort" colspan="2">Category</th><th class="nosort num">Our calculation (t)</th><th class="nosort num">EU carry-over (t)</th><th class="nosort num">Difference (t)</th></tr></thead><tbody>${q.cats.map(([c]) => {
+        const own = rows.filter((x) => x.o.cat === c), t = (k) => own.reduce((s, x) => s + (x[k] || 0), 0), open = state.cmpOpen.has(c);
+        return `<tr class="row cmp-cat${open ? " open" : ""}" data-cat="${c}" tabindex="0" aria-expanded="${open}"><td>${c}</td><td colspan="2"><b>${esc((catInfo[c] || {}).en || c)}</b></td>${cells(t("ours"), t("eu"), t("diff"))}</tr>${open ? own.sort(byDiff).map(line).join("").replaceAll('<tr class="', '<tr class="sub ') : ""}`;
+      }).join("")}</tbody>`;
+      return;
+    }
+    const list = (view === "all" ? rows : bad).sort(byDiff);
+    $("cmpTable").innerHTML = `<thead><tr><th class="nosort">Cat.</th><th class="nosort">Origin</th><th class="nosort">Order No.</th><th class="nosort num">Our calculation (t)</th><th class="nosort num">EU carry-over (t)</th><th class="nosort num">Difference (t)</th></tr></thead><tbody>${list.map(line).join("")}</tbody>`;
   }
   async function openCompare(start) {
     if (!start) return;
@@ -1144,6 +1187,8 @@ window.QUOTA_CATALOG = {
     ["turkiye", "country", "category", "all", "compare"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== state.tab));
     const head = document.querySelector(`#tab-${state.tab} .sec-head`);
     if (!head.contains($("quarterBox"))) head.append($("quarterBox"));   // the quarter sits on the title line of the open tab
+    const slot = document.querySelector(`#tab-${state.tab} .cyslot`);
+    if (slot && !slot.contains($("carrySw"))) slot.append($("carrySw"));    // the carry-over switch sits right above the figures it changes
     if (state.tab === "turkiye") renderTurkiye();
     if (state.tab === "country") renderCountry();
     if (state.tab === "category") renderCategory();
@@ -1240,10 +1285,15 @@ window.QUOTA_CATALOG = {
   });
   $("cmpChips").addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
-    state.cmpAll = b.dataset.f === "all";
-    document.querySelectorAll("#cmpChips .chip").forEach((x) => x.classList.toggle("on", x === b));
-    renderCompare();
+    state.cmpView = b.dataset.f; renderCompare();
   });
+  const openCat = (e) => {
+    const r = e.target.closest("tr.cmp-cat"); if (!r || (e.type === "keydown" && e.key !== "Enter")) return;
+    if (!state.cmpOpen.delete(r.dataset.cat)) state.cmpOpen.add(r.dataset.cat);
+    renderCompare();
+  };
+  $("cmpTable").addEventListener("click", openCat);
+  $("cmpTable").addEventListener("keydown", openCat);
   $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) switchTab(b.dataset.tab); });
   $("trChips").addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
@@ -1305,7 +1355,8 @@ window.QUOTA_CATALOG = {
   bindSort("allTable", state.allSort);
 
   ["q", "catFilter", "statusFilter"].forEach((id) => $(id).addEventListener("input", () => { $("allMeta").innerHTML = ""; renderAll(); }));
-  $("footCount").textContent = `${CAT.categories.length} categories · ${CAT.orders.length} orders · regulation valid ${fmtDate(CAT.source.validity[0])} – ${fmtDate(CAT.source.validity[1])}`;
+  const showFoot = () => $("footCount").textContent = `${CAT.categories.length} categories · ${Object.keys(current).length} orders · regulation valid ${fmtDate(CAT.source.validity[0])} – ${fmtDate(CAT.source.validity[1])}`;
+  showFoot();
 
   function showGlobalWarnings() {
     const msgs = [];

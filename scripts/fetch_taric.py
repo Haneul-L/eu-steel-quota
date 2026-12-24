@@ -7,6 +7,8 @@ Two checks run by themselves and correct what they can:
                 any difference -> every order is read again (result in latest.json "check")
   carry-over    unused volume moved out of the closed quarter must equal the volume added to the new one;
                 orders that differ are read again in both quarters (result in the history file "carry")
+  late changes  a closed quarter is read once a day; every balance that still changes after the carry-over is
+                noted in the history file "late" (returned quantities are not carried over: Reg. 2026/2819 Art. 3(3))
 
 Orders that fail keep their previous value, so one bad fetch never blanks the site.
 If TARIC is down for the whole run, the previous file is kept and the run only fails once data is stale.
@@ -28,18 +30,21 @@ OUT_FILE = os.path.join(ROOT, "data", "latest.json")
 RETRIES = 3                  # attempts when every request fails
 RETRY_WAIT = 180             # seconds between attempts
 HISTORY_DIR = os.path.join(ROOT, "data", "history")
-HISTORY_DAYS = 7             # re-read the previous quarter once a week (late allocations still change it)
-SETTLING_DAYS = 60           # ... but once a day in the first weeks, while TARIC closes it and moves unused volume
+HISTORY_HOURS = 20           # re-read the previous quarter once a day (returned quantities still change its balance)
 SAMPLE = 40                  # orders in the second reading, on top of all Türkiye orders
 TOLERANCE = 0.01             # tonnes
 FRESH_MINUTES = 100          # scheduled runs do nothing while complete data is younger than this
 STALE_HOURS = 30             # only fail the run (GitHub e-mails the owner) when data is older than this
 
 
-def read_catalog():
-    """{order: (category, origin)}"""
+def read_catalog(start):
+    """{order: (category, origin)} for the quarter that begins on `start`"""
     with open(CATALOG, encoding="utf-8") as f:
-        rows = re.findall(r'\["(09\.\d{4})", *"([^"]+)", *"([^"]+)"', f.read())
+        text, _, later = f.read().partition("  next: {")
+    begins = re.search(r'from: "([\d-]+)"', later)
+    if begins and start >= begins.group(1):      # orders opened by the next regulation
+        text += later
+    rows = re.findall(r'\["(09\.\d{4})", *"([^"]+)", *"([^"]+)"', text)
     return {no: (cat, origin) for no, cat, origin in rows}
 
 
@@ -71,16 +76,24 @@ def put_history(hist, fetched, catalog):
         if it["error"] or it["periodStart"] != hist["start"]:
             continue
         cat, origin = catalog[it["orderNo"]]
+        old = hist["items"].get(it["orderNo"])
+        if old and (hist.get("carry") or {}).get("moved") and old["transferredOut"] == it["transferredOut"] \
+                and abs(old["balance"] - it["balance"]) > TOLERANCE:
+            hist.setdefault("late", []).append({"orderNo": it["orderNo"], "from": old["balance"], "to": it["balance"],
+                                                "allocationDate": it["allocationDate"], "seenAt": it["fetchedAt"]})
+            print(f"::warning::{hist['start']} {it['orderNo']}: balance changed after the carry-over, "
+                  f"{old['balance']} -> {it['balance']} t")
         # our own figure: the last balance read before TARIC moves the unused volume to the next quarter
-        ours = (hist["items"].get(it["orderNo"]) or {}).get("ours")
+        ours = (old or {}).get("ours")
         if not it["transferredOut"]:
             ours = {"balance": it["balance"], "allocationDate": it["allocationDate"], "at": it["fetchedAt"]}
         hist["items"][it["orderNo"]] = {"orderNo": it["orderNo"], "cat": cat, "origin": origin,
                                         **{k: it[k] for k in HISTORY_KEYS}, **({"ours": ours} if ours else {})}
 
 
-def update_previous_quarter(catalog, start):
+def update_previous_quarter(start):
     prev = taric.previous_quarter_start(start)
+    catalog = read_catalog(prev)
     path = os.path.join(HISTORY_DIR, prev + ".json")
     hist = load(path)
     now = datetime.now(timezone.utc)
@@ -88,9 +101,8 @@ def update_previous_quarter(catalog, start):
         # a saved quarter keeps its own order list, even after catalog.js moves to a new regulation
         own = {no: (i["cat"], i["origin"]) for no, i in hist["items"].items()}
         catalog = {**catalog, **own} if hist["missing"] else own
-        settling = (now.date() - date.fromisoformat(start)).days < SETTLING_DAYS
         age_h = (now - datetime.fromisoformat(hist["updatedAt"])).total_seconds() / 3600
-        due = hist["missing"] or age_h > (20 if settling else HISTORY_DAYS * 24)
+        due = hist["missing"] or age_h > HISTORY_HOURS
     else:
         hist = {"start": prev, "categories": read_categories(), "items": {}}
         due = True
@@ -189,15 +201,15 @@ def is_fresh(start):
 
 
 def main():
-    catalog = read_catalog()
     start = taric.quarter_start(date.today())
+    catalog = read_catalog(start)
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and is_fresh(start):
         print("Data is still fresh - nothing to do")
         return
     try:
         update_current(list(catalog), start, [no for no, (_, origin) in catalog.items() if origin == "Türkiye"])
     finally:
-        update_previous_quarter(catalog, start)
+        update_previous_quarter(start)
 
 
 def update_current(orders, start, turkiye):

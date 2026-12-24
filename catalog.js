@@ -326,5 +326,16 @@ window.QUOTA_CATALOG = {
     ["09.9629","28","Other countries",7072.28,931.729,265.839,"2026-10-15"],
     ["09.9760","28","FTA Quota – Other countries",8489.22,6385.115,210.201,"2026-10-15"],
     ["09.9497","28","United Kingdom (to Northern Ireland)",190.57,190.57,0,""]
-  ]
+  ],
+  // Orders that exist only from this date: Commission Implementing Regulation (EU) 2026/2819, Annex I
+  // (all other order numbers stay the same; new volumes are read from TARIC)
+  next: {
+    from: "2027-01-01",
+    validity: ["2027-01-01", "2027-06-30"],
+    orders: [
+      ["09.9761","9","Brazil",387.33,387.33,0,""],
+      ["09.9762","27","Brazil",268.66,268.66,0,""],
+      ["09.9763","14","Brazil",119.88,119.88,0,""]
+    ]
+  }
 };
